@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+"""FIND (cc.fnd): one search across DEVOPS, every codebay bank and the cabinet bins.
+
+Read-only. Serves the FIND page and a small JSON API over the shared find lib
+(.mypi/libs/find inside a Surface, or the bundled vendor/find copy standalone). Nothing here writes under any source.
+
+  GET /                 the FIND page (search box, advanced panel, preview)
+  GET /api/search       q + advanced params -> grouped results (same shape as DEVOPS gofind, plus src/kind/view)
+  GET /api/view?k=KEY   one result: text, facts, cab notes, cross-threads
+  GET /api/asset?k=KEY&p=REL  an image a page links (REL from that page's folder), only inside a source that is on
+  GET /api/sources      each source: state on / off / missing / indexing, rows and build time
+  POST /api/sources/toggle {"id", "on"} (header X-FIND: 1)  her on/off choice, kept in data/sources_state.json
+  GET /api/vocab        what the index actually uses: field names (count, inferred type), top tags, crates, cites ...
+  GET /api/vocab/values ?field=<label>&q=  that field's used values  |  ?facet=field|tag|crate|cite|author|...&q=
+  GET /api/health       {ok, sku, port}
+  GET /skins/...        the theme loader and skins, read-only (ROM_DECK/skins/dsc_serve.py, like MED)
+
+LAN: FND_HOST=0.0.0.0 plus FIND_LAN_FILE=<*.local with SURFACE_LAN_PASS=...>.
+This PC (loopback) is always let in; anyone else passes the passphrase gate
+(cookie fnd_lan). Refuses to bind off loopback without a passphrase.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+sys.dont_write_bytecode = True  # keep the lib and rom folders free of __pycache__
+
+HERE = Path(__file__).resolve().parent
+ROM = HERE / "rom"
+SKU = "cc.fnd"
+HOST = os.environ.get("FND_HOST", "127.0.0.1")
+PORT = int(os.environ.get("FND_PORT", "43188"))
+DEVOPS_PORT = int(os.environ.get("FND_DEVOPS_PORT", "43230"))
+VENDOR = HERE / "vendor"  # bundled copies for a standalone checkout
+
+
+def _find_lib(start: Path) -> Path:
+    """Search engine library, in order: FIND_LIB, the nearest parent .mypi/libs/find
+    (inside a Surface), then the bundled vendor/find copy (standalone clone)."""
+    env = os.environ.get("FIND_LIB", "").strip()
+    if env:
+        return Path(env)
+    for p in [start, *start.resolve().parents]:
+        cand = p / ".mypi" / "libs" / "find"
+        if (cand / "find_engine.py").is_file():
+            return cand
+    return VENDOR / "find"
+
+
+LIB = _find_lib(HERE)
+sys.path.insert(0, str(LIB))
+import find_engine  # noqa: E402
+import query as fq  # noqa: E402
+
+sys.path.insert(0, str(HERE))
+import lan_gate  # noqa: E402  (FIND's own copy; cookie fnd_lan)
+
+
+def _skins_dir(start: Path) -> Path:
+    """Theme loader folder: the Surface's ROM_DECK/skins when seated in a Surface,
+    else the bundled vendor/skins copy in a standalone checkout."""
+    for p in [start, *start.resolve().parents]:
+        cand = p / "Maker_CC" / "ROM_DECK" / "skins"
+        if (cand / "dsc_serve.py").is_file():
+            return cand
+    bundled = start / "vendor" / "skins"
+    if (bundled / "dsc_serve.py").is_file():
+        return bundled
+    return Path()
+
+
+# theme loader on FIND's own origin, so the LAN copy is skinned too (was http://127.0.0.1:43170/skins/dsc-load.js)
+_SK = _skins_dir(HERE)
+if _SK.is_dir() and str(_SK) not in sys.path:
+    sys.path.insert(0, str(_SK))
+try:
+    import dsc_serve as _dsc_serve  # noqa: E402
+except ImportError:
+    _dsc_serve = None
+
+LAN_FILE = os.environ.get("FIND_LAN_FILE", "")
+LAN_PASS = ""
+if LAN_FILE:
+    try:
+        for _ln in Path(LAN_FILE).read_text(encoding="utf-8-sig").splitlines():
+            _k, _, _v = _ln.strip().partition("=")
+            if _k.strip() in ("FIND_LAN_PASS", "SURFACE_LAN_PASS") and _v.strip() and not LAN_PASS:
+                LAN_PASS = _v.strip()
+    except OSError:
+        LAN_PASS = ""
+
+SOURCES_LOCKED = "Sources are set on the desk copy of FIND; this copy only searches them."
+PARAM_KEYS = ("match", "sort", "in", "xin", "is", "xis", "tag", "xtag", "cite", "word", "crate", "field", "xfield",
+              "exclude", "author", "creator", "type", "kind", "ext", "mod_from", "mod_to", "made_from", "made_to", "plain")
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+         ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon"}
+
+STATE_FILE = Path(os.environ.get("FIND_STATE_FILE") or (HERE / "data" / "sources_state.json"))
+_ENGINE: find_engine.Engine | None = None
+_ELOCK = threading.Lock()
+
+
+def engine() -> find_engine.Engine:
+    global _ENGINE
+    with _ELOCK:
+        if _ENGINE is None:
+            _ENGINE = find_engine.Engine.from_yaml()
+            _ENGINE.load_state(STATE_FILE)  # her on/off toggles; sources.yaml keeps the defaults
+            _ENGINE.background = True  # answer from the last index while a fresh one builds
+        return _ENGINE
+
+
+def _sources_out(e: find_engine.Engine, locked: bool = False) -> dict:
+    """Each source with a state: on (indexed, rows), off, missing (folder not there now), indexing."""
+    live = {s["id"]: s for s in e.status()}
+    prog = e.progress()
+    out = []
+    for s in e.sources:
+        st = live.get(s.id) or {}
+        if not s.on:
+            state = "off"
+        elif not s.root.is_dir():
+            state = "missing"
+        elif not st.get("on") or st.get("error"):
+            state = "indexing"  # just turned on (or just came back): the next index brings it in
+        else:
+            state = "on"
+        # no disk path goes out: the page names a source by its title, never by where it lives on this PC
+        out.append({"id": s.id, "title": s.title or s.id, "kind": s.kind, "on": s.on, "default_on": s.default_on,
+                    "state": state, "note": s.note,
+                    "rows": (prog["rows"] if state == "indexing" and prog["src"] == s.id else st.get("rows")),
+                    "ms": st.get("ms")})
+    return {"ok": True, "sources": out, "building": prog["building"], "locked": locked}
+
+
+IMG_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+             ".webp": "image/webp", ".svg": "image/svg+xml", ".bmp": "image/bmp", ".avif": "image/avif",
+             ".ico": "image/x-icon"}
+ASSET_MAX = 25 * 1024 * 1024
+_ABS_RE = re.compile(r"^([A-Za-z]:|[\\/]|[A-Za-z][A-Za-z0-9+.\-]*:)")
+
+
+def asset_path(e: find_engine.Engine, key: str, rel: str) -> tuple[int, Path | str]:
+    """(200, file) for an image the page at view KEY links by a relative path; else (code, reason).
+    The file must sit inside a source that is on (its root exists), outside never: and codeword-locked
+    folders, and be an image type under ASSET_MAX. FIND serves nothing else from disk."""
+    doc = e.snapshot()["views"].get(key or "")
+    rel = (rel or "").split("#", 1)[0].split("?", 1)[0].strip()
+    if not doc:
+        return 404, "no such page"
+    if not rel or "\0" in rel or _ABS_RE.match(rel):
+        return 400, "relative image paths only"
+    try:
+        target = (Path(doc).parent / rel).resolve()
+    except (OSError, RuntimeError, ValueError):
+        return 400, "bad path"
+    if target.suffix.lower() not in IMG_TYPES:
+        return 403, "images only"
+    root = None
+    for s in e.sources:
+        if s.on and s.root.is_dir():
+            r = s.root.resolve()
+            if r in target.parents:
+                root = r
+                break
+    if root is None or e._never(str(target)):
+        return 403, "outside the sources that are on"
+    ns = e._ns()
+    if find_engine.fs.codeword_locked(target.parent, root, ns["meta_codeword"], ns["parse_fm"], {}):
+        return 403, "locked"
+    try:
+        if not target.is_file() or target.stat().st_size > ASSET_MAX:
+            return 404, "no such image"
+    except OSError:
+        return 404, "no such image"
+    return 200, target
+
+
+def display_path(e: find_engine.Engine, x: dict) -> tuple[str, str]:
+    """(source title, path inside that source) for a result: never the full disk path.
+    A file outside every source falls back to its bare file name."""
+    raw = str(x.get("path") or "")
+    if not raw:
+        return "", ""
+    try:
+        target = Path(raw).resolve()
+    except (OSError, RuntimeError, ValueError):
+        return "", Path(raw.replace("\\", "/")).name
+    srcs = list(e.sources)
+    srcs.sort(key=lambda s: 0 if s.id == x.get("src") else 1)  # its own source first, then any root that holds it
+    for s in srcs:
+        try:
+            return s.title or s.id, target.relative_to(s.root.resolve()).as_posix()
+        except (OSError, RuntimeError, ValueError):
+            continue
+    return "", target.name
+
+
+def _view_out(v: dict, e: find_engine.Engine | None = None) -> dict:
+    row, x = v["row"], v["x"]
+    keep = ("title", "address", "href", "host", "host_title", "crate", "where", "hidden")
+    out = {k: row.get(k) for k in keep}
+    out["facts"] = {k: (sorted(x[k]) if isinstance(x.get(k), (set, frozenset)) else x.get(k))
+                    for k in ("src", "kind", "ext", "mtime", "created", "author", "type", "tags", "pins", "cites",
+                              "crate_refs", "words", "fields", "devops")}
+    out["src_title"], out["path"] = display_path(e, x) if e is not None else ("", "")
+    out["text"] = v.get("text") or ""
+    out["notes"] = v.get("notes") or []
+    out["threads"] = v.get("threads") or []
+    return out
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "FIND/1"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt: str, *args) -> None:
+        pass
+
+    def _send(self, code: int, body: bytes, ctype: str) -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _bytes(self, code: int, ctype: str, data: bytes) -> None:
+        self._send(code, data, ctype)
+
+    def _json(self, code: int, obj) -> None:
+        self._send(code, json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8"),
+                   "application/json; charset=utf-8")
+
+    def _let_in(self) -> bool:
+        if lan_gate.is_local(self):
+            return True
+        if not LAN_PASS:  # on the LAN with no passphrase: nobody but this PC
+            self.close_connection = True
+            self._json(403, {"ok": False, "error": "FIND is local only"})
+            return False
+        return lan_gate.gate(self, LAN_PASS, "fnd_lan", "FIND")
+
+    def do_POST(self) -> None:
+        if not self._let_in():
+            return
+        # read the body whatever happens, so a refused POST cannot leave bytes on a kept-alive connection
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        if n > 4096:
+            self.close_connection = True
+            self._json(413, {"ok": False, "error": "too big"})
+            return
+        raw = self.rfile.read(n) if n > 0 else b""
+        # the one write: a source on/off toggle into FIND's own state file (never her pages, never sources.yaml).
+        # It changes the search for everyone, the desk copy too, so only this PC may do it (FND-I).
+        upath = urlparse(self.path).path
+        if upath.startswith("/api/sources") and not lan_gate.is_local(self):
+            self._json(403, {"ok": False, "error": SOURCES_LOCKED})
+            return
+        if upath == "/api/sources/toggle" and self.headers.get("X-FIND") == "1":
+            try:
+                body = json.loads(raw.decode("utf-8") or "{}")
+                on = body.get("on") if isinstance(body, dict) else None
+                if not isinstance(on, bool):  # "false" (a string) or a missing key used to flip a source
+                    raise ValueError("on must be true or false")
+                ok = engine().set_on(str(body.get("id") or ""), on)
+            except (ValueError, OSError) as e:
+                self._json(400, {"ok": False, "error": str(e)})
+                return
+            if not ok:
+                self._json(404, {"ok": False, "error": "no such source"})
+                return
+            self._json(200, _sources_out(engine(), locked=False))
+            return
+        self._json(405, {"ok": False, "error": "FIND is read-only"})
+
+    def _no_write(self) -> None:
+        self.close_connection = True  # any body left unread must not leak into the next request on this socket
+        if not lan_gate.is_local(self) and not self._let_in():
+            return
+        if urlparse(self.path).path.startswith("/api/sources") and not lan_gate.is_local(self):
+            self._json(403, {"ok": False, "error": SOURCES_LOCKED})
+            return
+        self._json(405, {"ok": False, "error": "FIND is read-only"})
+
+    do_PUT = do_DELETE = do_PATCH = _no_write
+
+    def do_HEAD(self) -> None:
+        self.do_GET()
+
+    def do_GET(self) -> None:
+        if not self._let_in():
+            return
+        u = urlparse(self.path)
+        path, qs = u.path, parse_qs(u.query, keep_blank_values=False)
+        one = lambda k, d="": (qs.get(k) or [d])[0]  # noqa: E731
+        try:
+            if path == "/api/health":
+                self._json(200, {"ok": True, "sku": SKU, "port": PORT, "lan": bool(LAN_PASS) and HOST != "127.0.0.1"})
+            elif path == "/api/search":
+                try:
+                    limit = max(1, min(200, int(one("limit", "30"))))
+                except ValueError:
+                    limit = 30
+                params = {k: qs[k] for k in PARAM_KEYS if k in qs}  # lists: repeated params stay apart
+                out = engine().search(one("q"), params, limit=limit)
+                out["ok"] = True
+                out["devops_port"] = DEVOPS_PORT
+                self._json(200, out)
+            elif path == "/api/asset":
+                code, got = asset_path(engine(), one("k"), one("p"))
+                if code != 200:
+                    self._json(code, {"ok": False, "error": got})
+                else:
+                    data = got.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", IMG_TYPES[got.suffix.lower()])
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Cache-Control", "private, max-age=300")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+                    self.end_headers()
+                    if self.command != "HEAD":
+                        self.wfile.write(data)
+            elif path == "/api/view":
+                v = engine().view(one("k"))
+                if v is None:
+                    self._json(404, {"ok": False, "error": "not found (or locked / hidden)"})
+                else:
+                    self._json(200, {"ok": True, "devops_port": DEVOPS_PORT, **_view_out(v, engine())})
+            elif path == "/api/sources":
+                self._json(200, _sources_out(engine(), locked=not lan_gate.is_local(self)))
+            elif path == "/api/vocab":
+                try:
+                    top = max(1, min(200, int(one("top", "25"))))
+                except ValueError:
+                    top = 25
+                self._json(200, {"ok": True, **engine().vocab().overview(top)})
+            elif path in ("/api/vocab/values", "/api/vocab/suggest"):
+                try:
+                    limit = max(1, min(100, int(one("limit", "12"))))
+                except ValueError:
+                    limit = 12
+                facet = one("facet") or (("field:" + one("field")) if one("field") else "field")
+                self._json(200, {"ok": True, **engine().vocab().suggest(facet, one("q"), limit)})
+            elif path == "/favicon.ico":
+                self.send_response(204)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            elif path == "/api/syntax":
+                self._json(200, {"ok": True, "text": fq.__doc__ or ""})
+            elif path.startswith("/skins/") and _dsc_serve is not None and _dsc_serve.try_serve(self, path, start=HERE):
+                pass
+            else:
+                name = "index.html" if path in ("/", "/index.html", "/view") else path.lstrip("/")
+                f = (ROM / name).resolve()
+                if ROM.resolve() not in f.parents or not f.is_file():
+                    self._json(404, {"ok": False, "error": "not found"})
+                    return
+                self._send(200, f.read_bytes(), TYPES.get(f.suffix.lower(), "application/octet-stream"))
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as exc:  # a bad query must not drop the server
+            try:
+                self._json(500, {"ok": False, "error": f"{type(exc).__name__}: {exc}"})
+            except Exception:
+                pass
+
+
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def bind_refusal(host: str, lan_pass: str) -> str:
+    """Why this server must not bind `host`, or "" when it may. Anything but loopback needs the LAN passphrase."""
+    if host in LOOPBACK_HOSTS:
+        return ""
+    if not lan_pass:
+        return (f"FIND: refusing to bind {host} without a LAN passphrase "
+                "(set FIND_LAN_FILE to a *.local file with SURFACE_LAN_PASS=)")
+    return ""
+
+
+def main() -> None:
+    why = bind_refusal(HOST, LAN_PASS)
+    if why:
+        print(why, file=sys.stderr, flush=True)
+        raise SystemExit(2)
+    threading.Thread(target=lambda: engine().snapshot(), daemon=True).start()  # warm the index
+    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    server.daemon_threads = True
+    lan = "LAN gate on" if HOST not in LOOPBACK_HOSTS else "loopback"
+    print(f"FIND {SKU} on http://{HOST}:{PORT}/ ({lan}) lib={LIB}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

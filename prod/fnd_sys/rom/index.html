@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" data-theme="DEX_DARK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIND</title>
+<link rel="stylesheet" href="app.css?v=20261212-qitems">
+<script src="/skins/dsc-load.js?v=5" data-rom="cc.fnd" data-pick></script>
+</head>
+<body>
+<header class="dex-shell" data-deck-chrome data-deck-drag data-deck-drag-root data-deck-controls="min,max,close">
+  <span class="dex-shell-spine" aria-hidden="true"></span>
+  <span class="deck-chip dex-shell-chip" data-deck-menu title="FND · Deck menu (Alt+M)">FND</span>
+  <span class="deck-title dex-shell-mark">FIND</span>
+  <span class="deck-spacer"></span>
+  <span class="dex-shell-tape" aria-hidden="true"></span>
+  <div data-deck-window-controls></div>
+</header>
+<header class="fnd-top">
+  <span class="navhist" role="group" aria-label="History"><button type="button" class="fnd-ghost" id="navback" aria-label="Back" title="Back (Alt+Left)" disabled>←</button><button type="button" class="fnd-ghost" id="navfwd" aria-label="Forward" title="Forward (Alt+Right)" disabled>→</button></span>
+  <form class="fnd-bar" id="bar" autocomplete="off">
+    <input type="search" id="q" placeholder="find anything: words, &quot;a phrase&quot;, #tag, ^EN-gideon, -leave-out, is:chip …" spellcheck="false" autofocus>
+    <button type="submit" class="fnd-go">Find</button>
+    <button type="button" class="fnd-ghost" id="advBtn" aria-expanded="false" title="Advanced search">Advanced</button>
+    <button type="button" class="fnd-ghost" id="helpBtn" title="Search syntax">?</button>
+  </form>
+</header>
+<div class="fnd-chips" id="chips" hidden aria-label="applied filters"></div>
+
+<section class="fnd-adv" id="adv" hidden>
+  <div class="fnd-adv-grid">
+    <fieldset>
+      <legend>Words</legend>
+      <label>Match <select id="a_match"><option value="">all words</option><option value="any">any word</option></select></label>
+      <label>Leave out <input id="a_exclude" placeholder="words or phrases, comma separated"></label>
+      <label class="fnd-check"><input type="checkbox" id="a_plain"> Plain DEVOPS search (exact DEVOPS answer, no operators)</label>
+    </fieldset>
+    <fieldset>
+      <legend>Tags &amp; cites</legend>
+      <label>Include tags <input id="a_tag" data-ta="tag" data-multi="1" placeholder="rose, thorn"></label>
+      <label>Exclude tags <input id="a_xtag" data-ta="tag" data-multi="1" placeholder="draft"></label>
+      <label>Cites <input id="a_cite" data-ta="cite" data-multi="1" placeholder="EN-gideon, OT-001, EN"></label>
+      <label>$words <input id="a_word" data-ta="word" data-multi="1" placeholder="menthol"></label>
+      <label>Crate <input id="a_crate" data-ta="crate" data-multi="1" placeholder="crate.B2101C59…"></label>
+      <label>Author <input id="a_author" data-ta="author" data-multi="1" placeholder="who wrote it"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Dates</legend>
+      <label>Modified from <input type="date" id="a_mod_from"></label>
+      <label>Modified to <input type="date" id="a_mod_to"></label>
+      <label>Created from <input type="date" id="a_made_from"></label>
+      <label>Created to <input type="date" id="a_made_to"></label>
+      <label>Sort <select id="a_sort"><option value="">relevance</option><option value="title">title</option><option value="modified">date modified (newest)</option><option value="oldest">date modified (oldest)</option></select></label>
+      <label>File type <input id="a_ext" data-ta="ext" data-multi="1" placeholder="md, sky, txt, chip"></label>
+    </fieldset>
+    <fieldset class="fnd-wide">
+      <legend>Fields <span class="fnd-dim">· names and values come from what your pages actually use · blank value = has the field</span></legend>
+      <div class="fnd-frows" id="frows"></div>
+      <div><button type="button" class="fnd-ghost fnd-small" id="addField">+ field</button></div>
+    </fieldset>
+    <fieldset class="fnd-wide">
+      <legend>Result types</legend>
+      <div class="fnd-checks" id="a_is"></div>
+    </fieldset>
+    <fieldset class="fnd-wide">
+      <legend>Sources</legend>
+      <div class="fnd-checks" id="a_in"></div>
+    </fieldset>
+  </div>
+  <div class="fnd-adv-foot">
+    <button type="button" class="fnd-go" id="advGo">Find</button>
+    <button type="button" class="fnd-ghost" id="advReset">Reset</button>
+    <button type="button" class="fnd-ghost" id="advCopy" title="The address bar is the saved query">Copy link</button>
+    <span class="fnd-dim" id="advNote">The address bar keeps the whole query: bookmark it to save a search.</span>
+  </div>
+  <div class="fnd-asq"><span class="fnd-dim">as query text:</span> <code id="asQuery"></code>
+    <button type="button" class="fnd-ghost fnd-small" id="asQueryUse" title="Move the panel into the search box as typed syntax">Put in search box</button></div>
+</section>
+
+<section class="fnd-help" id="help" hidden aria-label="Search help">
+  <div class="fnd-help-head"><b>Search help</b> <span class="fnd-dim">Click an example to run it.</span><button type="button" class="fnd-ghost fnd-small" id="helpClose">Close</button></div>
+  <div class="fnd-help-grid">
+    <div class="fnd-help-grp"><h3>Words</h3><dl>
+      <dt><button type="button" class="fnd-help-ex" data-run="rose garden">rose garden</button></dt><dd>All the words, in any order</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="&quot;rose garden&quot;">&quot;rose garden&quot;</button></dt><dd>The exact phrase</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="garden -rose">garden -rose</button></dt><dd>Leave out a word (or -"a phrase")</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="rose garden match:any">rose garden match:any</button></dt><dd>Any of the words, not all of them</dd>
+    </dl></div>
+    <div class="fnd-help-grp"><h3>Tags, cites, crates</h3><dl>
+      <dt><button type="button" class="fnd-help-ex" data-run="#rose">#rose</button></dt><dd>Pages with this tag</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="#rose -#thorn">#rose -#thorn</button></dt><dd>Leave out a tag</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="^EN-gideon">^EN-gideon</button></dt><dd>Pages that cite this code, or anything under it</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="$rose">$rose</button></dt><dd>Pages that use this dictionary word</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="crate:B2101C596975E1ED">crate:B2101C596975E1ED</button></dt><dd>Pages that carry, cite or show this crate</dd>
+    </dl></div>
+    <div class="fnd-help-grp"><h3>Where and what</h3><dl>
+      <dt><button type="button" class="fnd-help-ex" data-run="harbor in:med">harbor in:med</button></dt><dd>Only in this source (use its short name, like med or gtd)</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="rose -in:gtd">rose -in:gtd</button></dt><dd>Leave out a source</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="rose is:chip">rose is:chip</button></dt><dd>Only this kind: page, rosedoc, skydoc, note, chip, txt, code, bank</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="rose -is:note">rose -is:note</button></dt><dd>Leave out a kind</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="rose ext:md">rose ext:md</button></dt><dd>Only this file type</dd>
+    </dl></div>
+    <div class="fnd-help-grp"><h3>Details</h3><dl>
+      <dt><button type="button" class="fnd-help-ex" data-run="author:gardener">author:gardener</button></dt><dd>Written by</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="type:note">type:note</button></dt><dd>Pages whose type or kind is this</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="field:mood=calm">field:mood=calm</button></dt><dd>A detail with this name and value</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="field:pages">field:pages</button></dt><dd>Pages that have this detail</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="field:pages=&gt;10">field:pages=&gt;10</button></dt><dd>A number or date range: &gt;a, &lt;b, or a..b</dd>
+    </dl></div>
+    <div class="fnd-help-grp"><h3>Dates and order</h3><dl>
+      <dt><button type="button" class="fnd-help-ex" data-run="rose modified:&gt;2026-10-01">rose modified:&gt;2026-10-01</button></dt><dd>Changed after this date (also &lt;date, or from..to)</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="rose created:2026-10">rose created:2026-10</button></dt><dd>Made in this year, month or day</dd>
+      <dt><button type="button" class="fnd-help-ex" data-run="rose sort:modified">rose sort:modified</button></dt><dd>Newest change first (also sort:oldest, sort:title)</dd>
+    </dl></div>
+  </div>
+</section>
+
+<main class="fnd-main">
+  <section class="fnd-results">
+    <div class="fnd-status" id="status" role="status" aria-live="polite"></div>
+    <ol class="fnd-list" id="list" aria-label="Results"></ol>
+  </section>
+  <aside class="fnd-view" id="view" hidden></aside>
+</main>
+<div class="fnd-ta" id="ta" role="listbox" hidden></div>
+<div class="fnd-ctx" id="ctx" role="menu" aria-label="Actions" hidden></div>
+<script src="md.js"></script>
+<script src="navhist.js?v=20261120-backnav"></script>
+<script src="app.js?v=20261212-qitems"></script>
+</body>
+</html>

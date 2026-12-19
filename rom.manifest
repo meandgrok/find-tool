@@ -1,0 +1,18 @@
+{
+  "title": "FIND",
+  "sku": "cc.fnd",
+  "id": "cc.fnd",
+  "profile": "desk",
+  "width": 1100,
+  "height": 760,
+  "debug": false,
+  "port": 43188,
+  "spawn": [
+    "python",
+    "prod\\fnd_sys\\server.py"
+  ],
+  "description": "One search across DEVOPS, every codebay bank and the cabinet bins. AO3-style advanced search. Read-only.",
+  "producer_id": "cc",
+  "producer": "CC",
+  "producer_chip": "cc"
+}

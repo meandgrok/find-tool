@@ -1,0 +1,16 @@
+# FIND sources: where the one search looks. Read-only: FIND never writes under any root.
+# kind: devops = a DEVOPS root (its ~hosts go pages, rosedocs, notes, codebay banks + boxes)
+#       folder = any folder of .md / .sky / .txt / .chip pages, .rosedoc / .skydoc packages, .rosebin bins
+# on: false keeps a source listed in FIND's source panel but unsearched.
+# A real file is counted once even when two sources reach it (the first source listed wins).
+#
+# Standalone copy: this bundled list points at the sample pages in the repository's samples/ folder.
+# Relative roots are read from this file's folder. Edit this list (or set FIND_SOURCES to your own
+# copy of it) to search your own folders. Inside a Surface, the shared .mypi/libs/find/sources.yaml is used instead.
+sources:
+  - id: samples
+    kind: folder
+    title: Sample pages
+    root: ../../../../samples
+    note: example pages shipped with this copy; replace with your own folders
+never: []

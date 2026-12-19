@@ -1,0 +1,412 @@
+/* FIND (cc.fnd). skinroles2 20261119: rules read --fn-* working tokens only.
+   Own look = the DEX_DARK values baked below (:root:not([data-dsc-skin])); with a skin every --fn-* token is a
+   shared --dex-role-* answer and the title bar is dex-shell.css.
+   Lint: Maker_CC\ROM_DECK\skins\tools\skin_lint.py (target 0). Guide: skins\docs\SHADE_SPEC.md */
+:root {
+  --dex-cap-h: 36px;
+  --dex-radius: 10px;
+  --dex-strip-h: 40px;
+  --dex-scroll-size: 8px;
+}
+:root:not([data-dsc-skin]) {
+  --dex-cap-bg: #0a0c12;
+  --dex-cap-ink: #d8dee8;
+  --dex-cap-rule: rgba(120, 140, 200, 0.35);
+  --dex-cap-gem: linear-gradient(135deg, #6a8cff, #a070ff);
+  --dex-cap-close: #c42b1c;
+  --dex-cap-close-ink: #fff;
+  --dex-cap-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+  --dex-cap-mark-hover: rgba(255, 255, 255, 0.08);
+  --dex-cap-btn-hover: rgba(255, 255, 255, 0.1);
+  --dex-cap-gem-glow: 0 0 10px rgba(100, 130, 255, 0.5);
+  --dex-menu-rule: rgba(120, 140, 200, 0.3);
+  --dex-menu-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --dex-menu-sep: rgba(120, 140, 200, 0.2);
+  --dex-hint-ink: rgba(220, 230, 240, 0.75);
+  --dex-hint-rule: rgba(120, 140, 200, 0.25);
+  --dex-panel: #12151e;
+  --dex-panel-hi: #1c2030;
+  --dex-panel-mid: #1a2030;
+  --dex-well: #0e1016;
+  --dex-hover: rgba(106, 140, 255, 0.18);
+  --dex-strip: #0a0c12;
+  --dex-strip-ink: #d8dee8;
+  --dex-strip-rule: rgba(120, 140, 200, 0.35);
+  --dex-strip-soft: rgba(216, 222, 232, 0.7);
+  --dex-strip-soft-hi: rgba(216, 222, 232, 0.75);
+  --dex-ghost: rgba(216, 222, 232, 0.08);
+  --dex-ghost-rule: rgba(216, 222, 232, 0.18);
+  --dex-ghost-edge: rgba(216, 222, 232, 0.28);
+  --dex-paper: #12151e;
+  --dex-paper-deep: #1a1e2a;
+  --dex-paper-deep-a90: rgba(26, 30, 42, 0.9);
+  --dex-grid: rgba(106, 140, 255, 0.08);
+  --dex-grid-major: rgba(106, 140, 255, 0.16);
+  --dex-ink: #e4e8f0;
+  --dex-mute: #8b93a7;
+  --dex-mute-hi: #9aa3b8;
+  --dex-mute-lo: #6d7588;
+  --dex-accent: #6a8cff;
+  --dex-accent-hi: #a070ff;
+  --dex-accent-lo: #4a6ad4;
+  --dex-accent-a07: rgba(106, 140, 255, 0.07);
+  --dex-accent-a16: rgba(106, 140, 255, 0.16);
+  --dex-accent-a28: rgba(106, 140, 255, 0.28);
+  --dex-accent-a45: rgba(106, 140, 255, 0.45);
+  --dex-accent-a55: rgba(106, 140, 255, 0.55);
+  --dex-warm: #6bbf7a;
+  --dex-bad: #e07a7a;
+  --dex-danger-soft: rgba(196, 32, 42, 0.35);
+  --dex-stage-bg: #fff;
+  --dex-cap-bg-a22: rgba(10, 12, 18, 0.22);
+  --dex-cap-bg-a82: rgba(10, 12, 18, 0.82);
+  --dex-font: "Segoe UI", system-ui, sans-serif;
+  --dex-font-chip: "Special Elite", "Courier New", monospace;
+  --dex-font-mono: ui-monospace, Consolas, monospace;
+  --dex-win-shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --dex-win-shadow-back: 0 8px 28px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.3);
+  --dex-win-shadow-front: 0 12px 38px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --dex-drop-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --dex-pop-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --dex-sheet-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  --dex-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.45);
+  --dex-backdrop: rgba(0, 0, 0, 0.55);
+  --dex-backdrop-lo: rgba(0, 0, 0, 0.45);
+  --dex-chip-ink: #0a0c12;
+  --dex-scroll-track: #0a0c12;
+  --dex-scroll-rule: rgba(120, 140, 200, 0.18);
+  --dex-scroll-thumb: linear-gradient(180deg, #4a5a88 0%, #2a3458 100%);
+  --dex-scroll-thumb-edge: #1a2038;
+  --dex-scroll-thumb-hover: linear-gradient(180deg, #6a8cff 0%, #3a4a88 100%);
+  color-scheme: dark;
+}
+:root:not([data-dsc-skin]) {
+  /* working tokens (skinroles): rules use only these */
+  --fn-accent: var(--dex-accent);
+  --fn-bad: var(--dex-bad);
+  --fn-cap-bg: var(--dex-cap-bg);
+  --fn-cap-close-ink: var(--dex-cap-close-ink);
+  --fn-cap-ink: var(--dex-cap-ink);
+  --fn-cap-rule: var(--dex-cap-rule);
+  --fn-chip-bevel: none;
+  --fn-chip-bg: var(--fn-accent);
+  --fn-chip-fg: var(--fn-chip-ink);
+  --fn-chip-ink: var(--dex-chip-ink);
+  --fn-chip-radius: 4px;
+  --fn-field-bg: var(--fn-paper);
+  --fn-field-radius: 8px;
+  --fn-field-radius-2: 6px;
+  --fn-field-rule: var(--fn-cap-rule);
+  --fn-font: var(--dex-font);
+  --fn-font-chip: var(--dex-font-chip);
+  --fn-font-mono: var(--dex-font-mono);
+  --fn-ink: var(--dex-ink);
+  --fn-mute: var(--dex-mute);
+  --fn-mute-hi: var(--dex-mute-hi);
+  --fn-panel: var(--dex-panel);
+  --fn-panel-hi: var(--dex-panel-hi);
+  --fn-panel-mid: var(--dex-panel-mid);
+  --fn-paper: var(--dex-paper);
+  --fn-pop-shadow: var(--dex-pop-shadow);
+  --fn-well: var(--dex-well);
+  --fn-well-2: var(--fn-well);
+  --fn-r-2: 2px;
+  --fn-r-4: 4px;
+  --fn-r-5: 5px;
+  --fn-r-6: 6px;
+  --fn-r-8: 8px;
+  --fn-r-999: 999px;
+  --fn-mark: rgba(255, 196, 0, .28);
+  --fn-go: var(--fn-accent);
+  --fn-go-ink: #fff;
+  --fn-warn-edge: #d9a03f;
+}
+/* 2. Skin painted: every working token is a shared role answer */
+:root[data-dsc-skin] {
+  --fn-accent: var(--dex-role-select-mark);
+  --fn-bad: var(--dex-bad);
+  --fn-cap-bg: var(--dex-role-bar);
+  --fn-cap-ink: var(--dex-role-bar-ink);
+  --fn-cap-rule: var(--dex-role-edge);
+  --fn-chip-bevel: var(--dex-role-chip-bevel);
+  --fn-chip-bg: var(--dex-role-chip);
+  --fn-chip-fg: var(--dex-role-chip-ink);
+  --fn-chip-ink: var(--dex-role-chip-ink);
+  --fn-chip-radius: var(--dex-role-chip-radius);
+  --fn-field-bg: var(--dex-role-field);
+  --fn-field-radius: var(--dex-role-field-radius);
+  --fn-field-radius-2: var(--dex-role-field-radius);
+  --fn-field-rule: var(--dex-role-field-edge);
+  --fn-font: var(--dex-role-font);
+  --fn-font-chip: var(--dex-role-font-label);
+  --fn-font-mono: var(--dex-role-font-mono);
+  --fn-ink: var(--dex-role-card-ink);
+  --fn-mute: var(--dex-role-mute);
+  --fn-mute-hi: var(--dex-role-mute);
+  --fn-panel: var(--dex-role-panel);
+  --fn-panel-hi: var(--dex-role-card);
+  --fn-panel-mid: var(--dex-role-panel);
+  --fn-paper: var(--dex-role-card);
+  --fn-pop-shadow: var(--dex-role-pop-shadow);
+  --fn-well: var(--dex-role-app);
+  --fn-well-2: var(--dex-role-code);
+  --fn-r-2: var(--dex-role-radius-sm);
+  --fn-r-4: var(--dex-role-radius-sm);
+  --fn-r-5: var(--dex-role-radius);
+  --fn-r-6: var(--dex-role-radius);
+  --fn-r-8: var(--dex-role-radius);
+  --fn-r-999: var(--dex-role-pin-radius);
+  --fn-cap-close-ink: var(--dex-role-cap-btn-close-ink);
+  --fn-mark: color-mix(in srgb, var(--dex-warn) 35%, transparent);
+  --fn-go: var(--dex-role-btn-primary);
+  --fn-go-ink: var(--dex-role-btn-primary-ink);
+  --fn-warn-edge: var(--dex-warn);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--fn-paper); color: var(--fn-ink); font: 14px/1.45 var(--fn-font); display: flex; flex-direction: column; }
+button, input, select { font: inherit; color: inherit; }
+.fnd-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--fn-cap-rule); background: var(--fn-panel); }
+.fnd-chip { font-weight: 700; letter-spacing: .12em; font-size: 12px; padding: 3px 8px; border-radius: var(--fn-r-6); background: var(--fn-go); color: var(--fn-go-ink); }
+.fnd-bar { flex: 1; display: flex; gap: 8px; }
+.fnd-bar input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: var(--fn-field-radius); border: 1px solid var(--fn-field-rule); background: var(--fn-field-bg); }
+.fnd-bar input:focus, .fnd-adv input:focus, .fnd-adv select:focus { outline: 2px solid var(--fn-accent); outline-offset: -1px; }
+.fnd-go { padding: 7px 14px; border: 0; border-radius: var(--fn-r-8); background: var(--fn-go); color: var(--fn-go-ink); cursor: pointer; }
+.fnd-ghost { padding: 7px 12px; border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-8); background: transparent; cursor: pointer; }
+.fnd-ghost:hover, .fnd-ghost[aria-expanded="true"] { border-color: var(--fn-accent); color: var(--fn-accent); }
+.fnd-dim { color: var(--fn-mute); font-size: 12px; }
+.fnd-adv { padding: 10px 14px; border-bottom: 1px solid var(--fn-cap-rule); background: var(--fn-panel-mid); max-height: 62vh; overflow: auto; }
+.fnd-adv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.fnd-adv fieldset { border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-8); margin: 0; padding: 8px 10px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.fnd-adv fieldset.fnd-wide { grid-column: 1 / -1; }
+.fnd-adv legend { color: var(--fn-mute); font-size: 12px; padding: 0 4px; }
+.fnd-adv label { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 6px; font-size: 13px; }
+.fnd-adv label.fnd-check { display: flex; gap: 6px; }
+.fnd-adv input:not([type=checkbox]), .fnd-adv select { padding: 5px 7px; border-radius: var(--fn-field-radius-2); border: 1px solid var(--fn-field-rule); background: var(--fn-field-bg); min-width: 0; }
+.fnd-checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.fnd-checks label { display: inline-flex; gap: 4px; align-items: center; padding: 3px 8px; border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-999); cursor: pointer; }
+.fnd-checks label.is-off { opacity: .45; }
+/* source chips: a switch (on/off, saved) + the in:/not in: filter body */
+.fnd-src { display: inline-flex; gap: 6px; align-items: center; padding: 3px 9px 3px 4px; border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-999); cursor: pointer; background: var(--fn-panel-mid); }
+.fnd-src .fnd-src-n { color: var(--fn-mute); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.fnd-sw { position: relative; flex: none; width: 28px; height: 16px; padding: 0; border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-999); background: var(--fn-well); cursor: pointer; transition: background .15s, border-color .15s; }
+.fnd-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--fn-mute); transition: transform .15s, background .15s; }
+.fnd-sw[aria-checked="true"] { background: var(--fn-accent); border-color: var(--fn-accent); }
+.fnd-sw[aria-checked="true"]::after { transform: translateX(12px); background: var(--fn-chip-ink); }
+.fnd-sw:focus-visible { outline: 2px solid var(--fn-accent); outline-offset: 2px; }
+.fnd-sw:disabled { opacity: .6; cursor: progress; }
+.fnd-src.is-off .fnd-src-t { color: var(--fn-mute); }
+.fnd-src.is-off { border-style: dashed; }
+.fnd-src.is-missing { border-color: var(--fn-warn-edge); border-style: dotted; }
+.fnd-src.is-missing .fnd-src-n { color: var(--fn-bad); }
+.fnd-src.is-indexing .fnd-src-n { color: var(--fn-accent); }
+.fnd-src.is-indexing .fnd-src-n::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--fn-accent); animation: fnd-pulse 1s ease-in-out infinite; }
+@keyframes fnd-pulse { 50% { opacity: .25; } }
+.fnd-checks .tri-in { border-color: var(--fn-accent); color: var(--fn-accent); }
+.fnd-checks .tri-out { border-color: var(--fn-bad); color: var(--fn-bad); text-decoration: line-through; }
+.fnd-adv-foot { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.fnd-help { padding: 10px 14px; border-bottom: 1px solid var(--fn-cap-rule); background: var(--fn-panel-mid); max-height: 50vh; overflow: auto; }
+.fnd-help pre { margin: 0; font: 12.5px/1.5 var(--fn-font-mono); white-space: pre-wrap; }
+.fnd-main { flex: 1; display: flex; min-height: 0; position: relative; }
+.fnd-results { flex: 1; min-width: 0; overflow: auto; padding: 8px 14px 30px; }
+.fnd-status { color: var(--fn-mute); font-size: 12px; padding: 4px 2px 8px; }
+.fnd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fnd-item { padding: 8px 10px; border: 1px solid transparent; border-radius: var(--fn-r-8); cursor: pointer; }
+.fnd-item:hover { background: var(--fn-panel); }
+.fnd-item.is-sel { border-color: var(--fn-accent); background: var(--fn-panel); }
+.fnd-title { font-size: 15px; font-weight: 600; }
+.fnd-addr { color: var(--fn-mute); font-size: 12px; font-family: var(--fn-font-mono); word-break: break-all; }
+.fnd-snip { margin-top: 3px; color: var(--fn-mute-hi); }
+.fnd-meta { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11.5px; color: var(--fn-mute); }
+.fnd-tag { background: var(--fn-panel-hi); border: 0; border-radius: var(--fn-r-999); padding: 1px 7px; font-size: 11.5px; cursor: pointer; color: var(--fn-mute-hi); }
+.fnd-tag:hover { color: var(--fn-chip-ink); background: var(--fn-accent); }
+.fnd-kind { text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-4); padding: 0 5px; }
+.fnd-subs { margin: 4px 0 0 14px; padding: 0; list-style: none; font-size: 13px; }
+.fnd-subs li { color: var(--fn-mute-hi); }
+.fnd-subs b { color: var(--fn-ink); }
+mark { background: var(--fn-mark); color: inherit; border-radius: var(--fn-r-2); }
+.fnd-view { width: min(46%, 640px); border-left: 1px solid var(--fn-cap-rule); overflow: auto; padding: 12px 16px 40px; background: var(--fn-panel); }
+.fnd-view h2 { margin: 0 0 2px; font-size: 18px; }
+.fnd-view h3 { margin: 16px 0 6px; font-size: 13px; color: var(--fn-mute); text-transform: uppercase; letter-spacing: .06em; }
+.fnd-view pre { white-space: pre-wrap; word-break: break-word; font: 13px/1.5 var(--fn-font-mono); background: var(--fn-paper); border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-8); padding: 10px; margin: 0; }
+.fnd-view table { border-collapse: collapse; font-size: 12.5px; width: 100%; }
+.fnd-view td { border-top: 1px solid var(--fn-cap-rule); padding: 3px 6px; vertical-align: top; }
+.fnd-view td:first-child { color: var(--fn-mute); width: 110px; }
+.fnd-view a { color: var(--fn-accent); }
+.fnd-view-bar { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+.fnd-thread li { margin: 2px 0; }
+.fnd-empty { color: var(--fn-mute); padding: 30px 4px; }
+.fnd-err { color: var(--fn-bad); }
+.fnd-small { padding: 3px 9px; font-size: 12px; }
+.fnd-frows { display: grid; gap: 6px; }
+.fnd-frow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.fnd-frow .f-name { width: 200px; }
+.fnd-frow .f-v { flex: 1; min-width: 160px; }
+.fnd-frow .f-val { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 200px; }
+.fnd-frow .f-type { font-size: 11px; color: var(--fn-mute); border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-4); padding: 0 5px; }
+.fnd-frow input, .fnd-frow select { padding: 5px 7px; border-radius: var(--fn-field-radius-2); border: 1px solid var(--fn-field-rule); background: var(--fn-field-bg); min-width: 0; }
+.fnd-frow .f-del { border: 0; background: transparent; color: var(--fn-mute); cursor: pointer; font-size: 16px; }
+.fnd-frow .f-del:hover { color: var(--fn-bad); }
+.fnd-asq { margin-top: 8px; font-size: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fnd-asq code { font: 12px var(--fn-font-mono); background: var(--fn-paper); border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-6); padding: 2px 6px; word-break: break-all; }
+.fnd-ta { position: fixed; z-index: 50; min-width: 180px; max-width: 420px; max-height: 280px; overflow: auto; background: var(--fn-panel); border: 1px solid var(--fn-accent); border-radius: var(--fn-r-8); box-shadow: var(--fn-pop-shadow); padding: 3px; }
+.fnd-ta div { display: flex; gap: 10px; justify-content: space-between; padding: 4px 8px; border-radius: var(--fn-r-5); cursor: pointer; font-size: 13px; }
+.fnd-ta div.is-on, .fnd-ta div:hover { background: var(--fn-panel-hi); }
+.fnd-ta div span:last-child { color: var(--fn-mute); font-size: 11.5px; white-space: nowrap; }
+.fnd-ta div b { font-weight: 600; color: var(--fn-accent); }
+.fnd-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 14px; border-bottom: 1px solid var(--fn-cap-rule); background: var(--fn-panel); }
+.fnd-fchip { display: inline-flex; align-items: center; gap: 4px; max-width: 360px; padding: 2px 4px 2px 9px; border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-999); background: var(--fn-panel-hi); font-size: 12px; color: var(--fn-ink); }
+.fnd-fchip.is-not { border-color: var(--fn-bad); }
+.fnd-fchip.is-typed { background: transparent; border-style: dashed; }
+.fnd-fchip .fc-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fnd-fchip .fc-x { border: 0; background: transparent; color: var(--fn-mute); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; border-radius: var(--fn-r-999); }
+.fnd-fchip .fc-x:hover, .fnd-fchip .fc-x:focus-visible { color: var(--fn-cap-close-ink); background: var(--fn-bad); }
+.fnd-chips .fc-all { font-size: 12px; padding: 2px 9px; }
+.fnd-chips[hidden] { display: none; }
+
+/* preview: Rendered / Raw */
+.fnd-text-h { display: flex; align-items: center; gap: 8px; }
+.fnd-seg { display: inline-flex; border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-999); overflow: hidden; text-transform: none; letter-spacing: 0; }
+.fnd-seg button { border: 0; background: transparent; color: var(--fn-mute); font: 12px var(--fn-font); padding: 2px 10px; cursor: pointer; }
+.fnd-seg button.is-on { background: var(--fn-accent); color: var(--fn-chip-ink); }
+.fnd-seg button:focus-visible, .fnd-copymd:focus-visible { outline: 2px solid var(--fn-accent); outline-offset: 1px; }
+.fnd-copymd { margin-left: auto; text-transform: none; letter-spacing: 0; font-size: 12px; padding: 2px 9px; }
+.fnd-text mark { background: var(--fn-mark); color: inherit; border-radius: var(--fn-r-2); }
+.fnd-md { background: var(--fn-paper); border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-8); padding: 12px 16px; font: 14.5px/1.62 var(--fn-font); color: var(--fn-ink); overflow-wrap: anywhere; }
+.fnd-md > :first-child { margin-top: 0; }
+.fnd-md > :last-child { margin-bottom: 0; }
+.fnd-md h1, .fnd-md h2, .fnd-md h3, .fnd-md h4, .fnd-md h5, .fnd-md h6 { color: var(--fn-ink); text-transform: none; letter-spacing: 0; line-height: 1.3; margin: 1.1em 0 .45em; }
+.fnd-md h1 { font-size: 1.5em; border-bottom: 1px solid var(--fn-cap-rule); padding-bottom: .2em; }
+.fnd-md h2 { font-size: 1.3em; }
+.fnd-md h3 { font-size: 1.12em; }
+.fnd-md h4, .fnd-md h5, .fnd-md h6 { font-size: 1em; color: var(--fn-mute-hi); }
+.fnd-md p { margin: 0 0 .8em; }
+.fnd-md ul, .fnd-md ol { margin: 0 0 .8em; padding-left: 1.4em; }
+.fnd-md li { margin: .15em 0; }
+.fnd-md li.d1 { margin-left: 1.2em; } .fnd-md li.d2 { margin-left: 2.4em; } .fnd-md li.d3 { margin-left: 3.6em; } .fnd-md li.d4 { margin-left: 4.8em; }
+.fnd-md .fnd-md-task { color: var(--fn-accent); }
+.fnd-md a { color: var(--fn-accent); text-decoration: underline; text-underline-offset: 2px; }
+.fnd-md .fnd-md-wiki { text-decoration-style: dotted; }
+.fnd-md .fnd-md-link, .fnd-md .fnd-md-img { color: var(--fn-mute); border-bottom: 1px dotted var(--fn-mute); }
+.fnd-md code { font: .9em var(--fn-font-mono); background: var(--fn-panel-mid); border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-4); padding: 0 .3em; }
+.fnd-md pre.fnd-md-code { margin: 0 0 .9em; padding: 10px 12px; background: var(--fn-well-2); border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-8); overflow: auto; white-space: pre; }
+.fnd-md pre.fnd-md-code code { background: none; border: 0; padding: 0; font-size: 12.5px; line-height: 1.5; }
+.fnd-md blockquote { margin: 0 0 .9em; padding: .2em 0 .2em 12px; border-left: 3px solid var(--fn-accent); color: var(--fn-mute-hi); }
+.fnd-md blockquote p:last-child { margin-bottom: 0; }
+.fnd-md hr { border: 0; border-top: 1px solid var(--fn-cap-rule); margin: 1.2em 0; }
+.fnd-md table { border-collapse: collapse; margin: 0 0 .9em; font-size: .92em; width: auto; }
+.fnd-md th, .fnd-md td { border: 1px solid var(--fn-cap-rule); padding: 3px 8px; vertical-align: top; width: auto; color: var(--fn-ink); }
+.fnd-md th { background: var(--fn-panel-mid); text-align: left; }
+.fnd-md img { max-width: 100%; height: auto; border-radius: var(--fn-r-6); border: 1px solid var(--fn-cap-rule); }
+.fnd-md del { color: var(--fn-mute); }
+.fnd-md .fnd-md-fm { margin: 0 0 .8em; font-size: 12.5px; color: var(--fn-mute); }
+.fnd-md .fnd-md-fm summary { cursor: pointer; }
+.fnd-md .fnd-md-fm pre { margin-top: 4px; }
+.fnd-md td:first-child { color: var(--fn-ink); width: auto; }
+
+/* Deck chrome (skin polish 2026-11-18): the same integrated title bar as TFC / CAB / MED.
+ * Own look only (:where keeps the old specificity); with a skin the bar is dex-shell.css. */
+:where(:root:not([data-dsc-skin])) header[data-deck-chrome] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: var(--dex-cap-h);
+  flex: 0 0 var(--dex-cap-h);
+  padding: 0 8px;
+  background: var(--fn-cap-bg);
+  color: var(--fn-cap-ink);
+  border-bottom: 1px solid var(--fn-cap-rule);
+  font: 13px/1 var(--fn-font);
+  cursor: grab;
+  user-select: none;
+}
+:where(:root:not([data-dsc-skin])) header[data-deck-chrome] .deck-chip {
+  cursor: pointer;
+  font-family: var(--fn-font-chip);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  background: var(--fn-chip-bg);
+  color: var(--fn-chip-fg);
+  box-shadow: var(--fn-chip-bevel);
+  padding: 2px 6px;
+  border-radius: var(--fn-chip-radius);
+}
+header[data-deck-chrome] .deck-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+header[data-deck-chrome] .deck-spacer { flex: 1; }
+/* skinroles: the shell's spine and tape are skin-only; the rom's own look has no such pieces */
+:root:not([data-dsc-skin]) .dex-shell-spine, :root:not([data-dsc-skin]) .dex-shell-tape { display: none; }
+
+/* BACKNAV 20261120: back/forward sit on the find bar, using the rom's ghost button tokens. */
+.fnd-top .navhist { display: flex; gap: 2px; flex: 0 0 auto; }
+.fnd-top .navhist button { width: 32px; padding: 7px 0; line-height: 1; }
+.fnd-top .navhist button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* POLISH 20261212 (Proof FND-A/B/D/F/J, polish standard 1-2) */
+/* focus you can see, on every button and on result rows */
+.fnd-go:focus-visible, .fnd-ghost:focus-visible, .fnd-tag:focus-visible, .fnd-link:focus-visible, .fnd-seg button:focus-visible,
+.fnd-frow .f-del:focus-visible, .fnd-view a:focus-visible, .fnd-ctx button:focus-visible { outline: 2px solid var(--fn-accent); outline-offset: 2px; }
+.fnd-item:focus { outline: none; }
+.fnd-item:focus-visible { outline: 2px solid var(--fn-accent); outline-offset: 1px; background: var(--fn-panel); }
+/* cross-thread titles are buttons now; they still read as links */
+.fnd-link { border: 0; background: none; padding: 0; color: var(--fn-accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; border-radius: var(--fn-r-2); }
+/* FND-D: Show more at the end of the list */
+.fnd-more { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 10px 4px; }
+/* right-click menu: same shape as MED's, on FIND's own tokens */
+.fnd-ctx { position: fixed; z-index: 60; min-width: 170px; max-width: min(320px, calc(100vw - 12px)); max-height: calc(100vh - 12px); overflow: auto; padding: 4px; background: var(--fn-panel); color: var(--fn-ink); border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-8); box-shadow: var(--fn-pop-shadow); font: 13px/1.3 var(--fn-font); }
+.fnd-ctx[hidden] { display: none; }
+.fnd-ctx button { display: block; width: 100%; padding: 6px 12px; border: 0; border-radius: var(--fn-r-5); background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fnd-ctx button:hover, .fnd-ctx button:focus { background: var(--fn-panel-hi); }
+.fnd-ctx button:focus-visible { outline-offset: -2px; }
+.fnd-ctx-sep { height: 1px; margin: 4px 6px; background: var(--fn-cap-rule); }
+/* title-bar stamp: the shared shell prints data-shell-stamp after the title, and FIND no longer sets one, so a skin
+   gets a stamp only by answering --fnd-stamp (a quoted string) in its own FIND sheet, e.g. roms/cc.fnd.css:
+     :root[data-dsc-skin] { --fnd-stamp: "ON FILE"; --dex-role-bar-stamp-show: inline-block; }
+   No answer = no stamp and no empty box, on every skin. Own look never shows one. */
+:root[data-dsc-skin] header.dex-shell .dex-shell-mark::after { content: var(--fnd-stamp, none); }
+.fnd-lock-note { flex-basis: 100%; }
+.fnd-src.is-locked .fnd-sw { cursor: not-allowed; opacity: .55; }
+/* FND-A: phone. The bar wraps instead of pushing the page sideways; the preview sits under the bars, not over them. */
+@media (max-width: 760px) {
+  html, body { overflow-x: hidden; }
+  .fnd-top { flex-wrap: wrap; gap: 8px; padding: 8px 10px; }
+  .fnd-bar { flex: 1 1 0; min-width: 0; flex-wrap: wrap; gap: 6px; }
+  .fnd-bar input { flex: 1 1 100%; font-size: 16px; }
+  .fnd-bar > button { flex: 1 1 0; min-height: 40px; }
+  .fnd-bar #helpBtn { flex: 0 0 44px; }
+  .fnd-top .navhist { align-self: flex-start; }
+  .fnd-top .navhist button { min-height: 40px; }
+  .fnd-results { padding: 8px 10px 30px; }
+  .fnd-view { position: absolute; inset: 0; width: auto; border-left: 0; z-index: 3; padding: 0 12px 40px; }
+  .fnd-view-bar { position: sticky; top: 0; z-index: 1; margin: 0 -12px 8px; padding: 8px 12px; background: var(--fn-panel); border-bottom: 1px solid var(--fn-cap-rule); }
+  .fnd-adv { max-height: 46vh; padding: 8px 10px; }
+  .fnd-adv-grid { grid-template-columns: 1fr; }
+  .fnd-adv label { grid-template-columns: 84px minmax(0, 1fr); }
+  .fnd-frow .f-name { width: 100%; }
+  .fnd-frow .f-val { min-width: 0; }
+  .fnd-frow .f-v { min-width: 0; }
+  .fnd-help { max-height: 40vh; }
+  .fnd-fchip { max-width: 100%; }
+  .fnd-ctx { min-width: min(220px, calc(100vw - 16px)); }
+  .fnd-ctx button { min-height: 44px; padding: 10px 14px; font-size: 15px; }
+}
+/* FND-G: search help card */
+.fnd-help-head { position: sticky; top: 0; z-index: 2; margin: 0 -14px 8px; padding: 10px 14px 6px; background: var(--fn-panel-mid); border-bottom: 1px solid var(--fn-cap-rule); display: flex; align-items: center; gap: 10px; }
+.fnd-help-head b { color: var(--fn-ink); }
+.fnd-help-head #helpClose { margin-left: auto; }
+.fnd-help-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 22px; }
+.fnd-help-grp h3 { margin: 4px 0; font-size: 12px; font-weight: 600; color: var(--fn-mute); text-transform: uppercase; letter-spacing: .06em; }
+.fnd-help-grp dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; align-items: baseline; }
+.fnd-help-grp dt { margin: 0; }
+.fnd-help-grp dd { margin: 0; font-size: 12.5px; color: var(--fn-mute-hi); }
+.fnd-help-ex { font: 12.5px/1.4 var(--fn-font-mono); color: var(--fn-ink); background: var(--fn-panel-hi); border: 1px solid var(--fn-cap-rule); border-radius: var(--fn-r-4); padding: 1px 7px; cursor: pointer; text-align: left; }
+.fnd-help-ex:hover { background: var(--fn-accent); color: var(--fn-chip-ink); }
+.fnd-help-ex:focus-visible { outline: 2px solid var(--fn-accent); outline-offset: 2px; }
+@media (max-width: 520px) { .fnd-help-grp dl { grid-template-columns: 1fr; gap: 2px 0; } .fnd-help-grp dd { margin: 0 0 6px 4px; } }
+.fnd-help:not([hidden]) { padding-top: 0; }
