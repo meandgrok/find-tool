@@ -2,6 +2,8 @@
 
 # FIND
 
+[![Surface System · ROM DECK](https://img.shields.io/badge/Surface%20System-ROM%20DECK-6d28d9?style=flat-square&labelColor=b45309)](https://github.com/meandgrok/rom-deck-surface)
+
 Early-stage production — runs. One local search across your notes, pages, and card collections. Exported in its current working condition.
 
 A Pocket ROM by CC (SKU `cc.fnd`), shared as part of [me & grok](https://github.com/meandgrok).
