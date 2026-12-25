@@ -65,12 +65,23 @@ import lan_gate  # noqa: E402  (FIND's own copy; cookie fnd_lan)
 
 
 def _skins_dir(start: Path) -> Path:
-    """Theme loader folder: the Surface's ROM_DECK/skins when seated in a Surface,
-    else the bundled vendor/skins copy in a standalone checkout."""
-    for p in [start, *start.resolve().parents]:
-        cand = p / "Maker_CC" / "ROM_DECK" / "skins"
+    """Theme loader folder: DECK_BUILTIN_SKINS, parent .mypi/skins or skins/ (flat
+    Cartridge Surface), Maker_CC/ROM_DECK/skins, or bundled vendor/skins."""
+    env = os.environ.get("DECK_BUILTIN_SKINS", "").strip()
+    if env:
+        cand = Path(os.path.expandvars(os.path.expanduser(env)))
         if (cand / "dsc_serve.py").is_file():
             return cand
+    for p in [start, *start.resolve().parents]:
+        for rel in (
+            (".mypi", "skins"),
+            ("skins",),
+            ("_hostdata", "skins"),
+            ("Maker_CC", "ROM_DECK", "skins"),
+        ):
+            cand = p.joinpath(*rel)
+            if (cand / "dsc_serve.py").is_file():
+                return cand
     bundled = start / "vendor" / "skins"
     if (bundled / "dsc_serve.py").is_file():
         return bundled
