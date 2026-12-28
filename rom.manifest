@@ -14,5 +14,6 @@
   "description": "One search across DEVOPS, every codebay bank and the cabinet bins. AO3-style advanced search. Read-only.",
   "producer_id": "cc",
   "producer": "CC",
-  "producer_chip": "cc"
+  "producer_chip": "cc",
+  "version": "0.1.1"
 }
