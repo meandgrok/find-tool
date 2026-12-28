@@ -311,10 +311,12 @@ def test_context_menu(browser, base):
     assert any(t.startswith("Only ") for t in sl) and any(t.startswith("Turn off") for t in sl)
     ctx.locator("button", has_text="Only ").click()
     page.wait_for_function("new URLSearchParams(location.search).get('in') === 'shelf'")
-    # text boxes keep the browser menu
-    assert page.evaluate("""() => { const e = new MouseEvent('contextmenu', {bubbles: true, cancelable: true});
-        document.querySelector('#q').dispatchEvent(e); return e.defaultPrevented; }""") is False
+    # text boxes keep the shared Rosewood text menu (spelling, Cut/Copy/Paste), never the FIND menu
+    page.keyboard.press("Escape")
+    page.locator("#q").click(button="right")
+    page.wait_for_selector(".dsc-spell-menu")
     assert ctx.is_hidden()
+    page.keyboard.press("Escape")
 
 
 # ---------- FND-A. phone ----------
@@ -503,7 +505,7 @@ def test_no_disk_paths_in_preview_or_source_tips(browser, base):
     assert not _leaks(sj) and '"root"' not in sj, sj
     page.click("#advBtn")
     page.wait_for_selector("#a_in .fnd-src")
-    tips = page.eval_on_selector_all("#a_in [title]", "els => els.map(e => e.title)")
+    tips = page.eval_on_selector_all("#a_in [data-tip], #a_in [title]", "els => els.map(e => e.getAttribute('data-tip') || e.title)")  # Rosewood moves title into data-tip (custom tooltips)
     assert tips and not any(_leaks(t) for t in tips), tips
     assert any("Test shelf" in t for t in tips)
 
@@ -537,7 +539,7 @@ def test_lan_guest_sources_locked(browser, guest_base, guest_cookie):
     assert page.locator("#adv").is_visible()
     sw = page.locator("#a_in .fnd-sw").first
     assert sw.get_attribute("aria-disabled") == "true"
-    assert "desk copy" in sw.get_attribute("title")
+    assert "desk copy" in (sw.get_attribute("data-tip") or sw.get_attribute("title") or "")
     assert page.locator(".fnd-lock-note").is_visible()
     sw.click(force=True)  # aria-disabled: Playwright would wait forever without force
     page.wait_for_timeout(500)

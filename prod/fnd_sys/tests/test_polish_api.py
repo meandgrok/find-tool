@@ -66,7 +66,7 @@ def test_button_wording_and_case():
 
 def test_no_hash_links_and_cache_bust():
     assert 'href="#"' not in JS
-    assert "app.js?v=20261212-qitems" in HTML and "app.css?v=20261212-qitems" in HTML
+    assert "app.js?v=20261227-lux1" in HTML and "app.css?v=20261227-lux1" in HTML
 
 
 def test_files_lf_no_bom():

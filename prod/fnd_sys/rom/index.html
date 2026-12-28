@@ -3,31 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FIND</title>
-<link rel="stylesheet" href="app.css?v=20261212-qitems">
+<title>fileFIND</title>
+<link rel="stylesheet" href="app.css?v=20261227-lux1">
 <script src="/skins/dsc-load.js?v=5" data-rom="cc.fnd" data-pick></script>
 </head>
 <body>
-<header class="dex-shell" data-deck-chrome data-deck-drag data-deck-drag-root data-deck-controls="min,max,close">
+<header class="dex-shell rw-win-bar" data-rw-standalone-header data-deck-chrome data-deck-drag data-deck-drag-root data-deck-controls="min,max,close">
   <span class="dex-shell-spine" aria-hidden="true"></span>
-  <span class="deck-chip dex-shell-chip" data-deck-menu title="FND · Deck menu (Alt+M)">FND</span>
-  <span class="deck-title dex-shell-mark">FIND</span>
-  <span class="deck-spacer"></span>
+  <button type="button" class="rw-cart-btn deck-chip dex-shell-chip" id="cartBtn" data-deck-menu aria-haspopup="menu" aria-expanded="false" data-tip="fileFIND menu" aria-label="fileFIND menu">
+    <svg class="rw-cart-art" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="7" y="6" width="10" height="7" rx="1" class="rw-cart-label"/><path d="M7 16.5h10M7 18.5h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+  </button>
+  <span class="deck-title dex-shell-mark rw-win-title">fileFIND</span>
+  <span class="deck-spacer rw-win-drag" data-deck-drag></span>
   <span class="dex-shell-tape" aria-hidden="true"></span>
-  <div data-deck-window-controls></div>
+  <div class="rw-win-ctrls" data-deck-window-controls></div>
 </header>
-<header class="fnd-top">
-  <span class="navhist" role="group" aria-label="History"><button type="button" class="fnd-ghost" id="navback" aria-label="Back" title="Back (Alt+Left)" disabled>←</button><button type="button" class="fnd-ghost" id="navfwd" aria-label="Forward" title="Forward (Alt+Right)" disabled>→</button></span>
-  <form class="fnd-bar" id="bar" autocomplete="off">
-    <input type="search" id="q" placeholder="find anything: words, &quot;a phrase&quot;, #tag, ^EN-gideon, -leave-out, is:chip …" spellcheck="false" autofocus>
-    <button type="submit" class="fnd-go">Find</button>
-    <button type="button" class="fnd-ghost" id="advBtn" aria-expanded="false" title="Advanced search">Advanced</button>
-    <button type="button" class="fnd-ghost" id="helpBtn" title="Search syntax">?</button>
-  </form>
-</header>
-<div class="fnd-chips" id="chips" hidden aria-label="applied filters"></div>
 
-<section class="fnd-adv" id="adv" hidden>
+<div class="rw-body" id="rwBody">
+  <aside class="rw-rail" id="rail" aria-label="Sources and filters">
+    <div class="rw-rail-top">
+      <span class="rw-rail-name">Search in</span>
+      <button type="button" class="rw-rail-toggle" id="railShut" aria-controls="rail" aria-expanded="true" data-tip="Hide sources" data-key="Ctrl+B" aria-label="Hide sources"><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
+    </div>
+    <div class="rw-rail-scroll">
+    <fieldset class="fnd-wide">
+      <legend class="rw-rail-section">Sources</legend>
+      <div class="fnd-checks" id="a_in"></div>
+    </fieldset>
+      <p class="rw-rail-hint">Click a source to search only it, again to leave it out. The switch turns a source on or off.</p>
+      <p class="rw-rail-section">Result types</p>
+      <div class="fnd-checks fnd-rail-types" id="railTypes"></div>
+    </div>
+    <div class="rw-rail-foot">
+      <button type="button" class="rw-rail-foot-btn" id="railRose" data-tip="Only roseDOC documents" aria-pressed="false"><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9Z"/><path d="M13.5 3.5V9H19"/><path d="M8.5 13h7M8.5 16.5h4.5"/></svg><span>roseDOC only</span></button>
+    </div>
+  </aside>
+
+  <section class="rw-canvas" id="canvas">
+    <div class="fnd-top">
+      <button type="button" class="rw-rail-toggle" id="railOpen" aria-controls="rail" aria-expanded="false" data-tip="Show sources" data-key="Ctrl+B" aria-label="Show sources" hidden><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
+      <span class="navhist" role="group" aria-label="History"><button type="button" class="fnd-ghost fnd-icon" id="navback" aria-label="Back" data-tip="Back" data-key="Alt+←" disabled><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="fnd-ghost fnd-icon" id="navfwd" aria-label="Forward" data-tip="Forward" data-key="Alt+→" disabled><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></span>
+      <form class="fnd-bar" id="bar" autocomplete="off" role="search">
+        <label class="fnd-qwrap"><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="10.75" cy="10.75" r="6.25"/><path d="m15.5 15.5 4.5 4.5"/></svg><input type="search" id="q" placeholder="Find anything: words, &quot;a phrase&quot;, #tag, ^EN-gideon, -leave-out, is:rosedoc …" aria-label="Search" spellcheck="true" autofocus></label>
+        <button type="submit" class="fnd-go rw-btn-primary">Find</button>
+        <button type="button" class="fnd-ghost fnd-advbtn" id="advBtn" aria-expanded="false" aria-controls="adv" data-tip="Advanced search" data-key="Ctrl+Shift+F"><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Advanced</span><span class="fnd-advcount" id="advCount" hidden></span></button>
+        <button type="button" class="fnd-ghost fnd-icon" id="helpBtn" data-tip="Search syntax" data-key="?" aria-label="Search syntax">?</button>
+        <button type="button" class="fnd-ghost fnd-icon rw-overflow-btn" id="moreMenu" aria-haspopup="menu" aria-expanded="false" data-tip="More" aria-label="More"><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button>
+      </form>
+    </div>
+    <div class="fnd-chips" id="chips" hidden aria-label="applied filters"></div>
+
+    <div class="fnd-work" id="work">
+      <main class="fnd-main">
+        <section class="fnd-results">
+          <div class="fnd-welcome" id="welcome">
+            <p class="fnd-welcome-eyebrow">fileFIND</p>
+            <h1>One search across your notes, pages, and roseDOC documents.</h1>
+            <p class="fnd-welcome-sub">Type above to search every source that is on. Press <kbd>?</kbd> for search syntax.</p>
+          </div>
+          <div class="fnd-status" id="status" role="status" aria-live="polite"></div>
+          <ol class="fnd-list" id="list" aria-label="Results"></ol>
+        </section>
+        <aside class="fnd-view" id="view" hidden></aside>
+      </main>
+<aside class="fnd-adv" id="adv" aria-label="Advanced search" hidden>
+  <div class="fnd-adv-head"><b>Advanced search</b><button type="button" class="fnd-icon" id="advClose" data-tip="Close advanced search" aria-label="Close advanced search"><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
   <div class="fnd-adv-grid">
     <fieldset>
       <legend>Words</legend>
@@ -62,10 +102,7 @@
       <legend>Result types</legend>
       <div class="fnd-checks" id="a_is"></div>
     </fieldset>
-    <fieldset class="fnd-wide">
-      <legend>Sources</legend>
-      <div class="fnd-checks" id="a_in"></div>
-    </fieldset>
+
   </div>
   <div class="fnd-adv-foot">
     <button type="button" class="fnd-go" id="advGo">Find</button>
@@ -75,9 +112,12 @@
   </div>
   <div class="fnd-asq"><span class="fnd-dim">as query text:</span> <code id="asQuery"></code>
     <button type="button" class="fnd-ghost fnd-small" id="asQueryUse" title="Move the panel into the search box as typed syntax">Put in search box</button></div>
-</section>
+</aside>
+    </div>
+  </section>
+</div>
 
-<section class="fnd-help" id="help" hidden aria-label="Search help">
+<div class="fnd-help-back" id="helpBack" hidden><section class="fnd-help" id="help" hidden role="dialog" aria-modal="true" aria-label="Search help">
   <div class="fnd-help-head"><b>Search help</b> <span class="fnd-dim">Click an example to run it.</span><button type="button" class="fnd-ghost fnd-small" id="helpClose">Close</button></div>
   <div class="fnd-help-grid">
     <div class="fnd-help-grp"><h3>Words</h3><dl>
@@ -113,19 +153,23 @@
       <dt><button type="button" class="fnd-help-ex" data-run="rose sort:modified">rose sort:modified</button></dt><dd>Newest change first (also sort:oldest, sort:title)</dd>
     </dl></div>
   </div>
-</section>
-
-<main class="fnd-main">
-  <section class="fnd-results">
-    <div class="fnd-status" id="status" role="status" aria-live="polite"></div>
-    <ol class="fnd-list" id="list" aria-label="Results"></ol>
-  </section>
-  <aside class="fnd-view" id="view" hidden></aside>
-</main>
+</section></div>
 <div class="fnd-ta" id="ta" role="listbox" hidden></div>
-<div class="fnd-ctx" id="ctx" role="menu" aria-label="Actions" hidden></div>
+<div class="fnd-ctx" id="ctx" role="menu" aria-label="Actions" data-dsc-role="menu" hidden></div>
+<div class="rw-tip" id="rwTip" role="tooltip" hidden></div>
+<div class="rw-toast" id="rwToast" role="status" aria-live="polite" hidden></div>
+<dialog class="rw-modal" id="rwModal" aria-labelledby="rwModalTitle">
+  <form method="dialog" id="rwModalForm">
+    <h2 id="rwModalTitle"></h2>
+    <p class="rw-modal-text" id="rwModalText"></p>
+    <div class="rw-modal-body" id="rwModalBody"></div>
+    <label class="rw-modal-field" id="rwModalField" hidden><input id="rwModalInput" spellcheck="false" aria-label="Value"></label>
+    <div class="rw-modal-actions"><button type="button" id="rwModalCancel">Cancel</button><button type="submit" class="rw-btn-primary" id="rwModalOk">OK</button></div>
+  </form>
+</dialog>
 <script src="md.js"></script>
 <script src="navhist.js?v=20261120-backnav"></script>
-<script src="app.js?v=20261212-qitems"></script>
+<script src="rosewood.js?v=20261227-lux1"></script>
+<script src="app.js?v=20261227-lux1"></script>
 </body>
 </html>

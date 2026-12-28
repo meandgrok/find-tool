@@ -438,15 +438,15 @@
         return "<li><b>" + hl(s.title, s.title_marks) + "</b> · " + hl(s.snippet, s.marks) + "</li>";
       }).join("");
       var meta = [
-        '<span class="fnd-kind">' + esc(it.kind || "") + "</span>",
+        '<span class="fnd-kind' + (it.kind === "rosedoc" ? " is-rose" : "") + '">' + esc(kindLabel(it.kind)) + "</span>",
         esc(it.host_title || it.host || ""),
         it.src && it.src !== it.host ? esc(it.src) : "",
         it.modified ? when(it.modified) : "",
         it.crate ? '<button type="button" class="fnd-tag" data-run="crate:' + esc(it.crate.replace(/^crate\./, "")) + '">' + esc(it.crate) + "</button>" : "",
         (it.also || []).length ? "also in " + esc(it.also.join(", ")) : ""
       ].filter(Boolean).join(" · ");
-      return '<li class="fnd-item" data-i="' + i + '" tabindex="0">' +
-        '<div class="fnd-title">' + hl(it.title, it.title_marks) + "</div>" +
+      return '<li class="fnd-item' + (it.kind === "rosedoc" ? " is-rosedoc" : "") + '" data-i="' + i + '" tabindex="0">' +
+        '<div class="fnd-title">' + (it.kind === "rosedoc" ? ROSE_IC : "") + '<span class="fnd-title-text">' + hl(it.title, it.title_marks) + "</span></div>" +
         '<div class="fnd-addr">' + esc(it.address) + (it.where ? " · " + esc(it.where) : "") + "</div>" +
         (it.snippet ? '<div class="fnd-snip">' + hl(it.snippet, it.marks) + "</div>" : "") +
         (subs ? '<ul class="fnd-subs">' + subs + "</ul>" : "") +
@@ -500,7 +500,7 @@
     view.hidden = false;
     lastView = v;
     if (!v.ok) {
-      view.innerHTML = '<div class="fnd-view-bar"><button type="button" class="fnd-ghost" id="viewClose" title="Esc">Close</button></div>' +
+      view.innerHTML = '<div class="fnd-view-bar"><button type="button" class="fnd-ghost" id="viewClose" data-tip="Close preview" data-key="Esc">Close</button></div>' +
         '<p class="fnd-err" role="alert">The preview did not load: ' + esc(v.error || "unknown error") + "</p>";
       say("Preview did not load", true);
       return;
@@ -526,7 +526,7 @@
     Object.keys(fields).filter(function (k) { return shown.indexOf(String(k).toLowerCase()) < 0; }).slice(0, 30).forEach(function (k) {
       add(k, esc([].concat(fields[k]).join(", ")));
     });
-    add("in", '<span class="fnd-addr">' + esc(pathLabel(v)) + "</span>"); // source + path inside it, never the disk path
+    add("in", '<span class="fnd-addr">' + esc(pathLabel(v)).replace(/\//g, '/<wbr>') + "</span>"); // source + path inside it, never the disk path
     var dv = f.devops && v.href ? '<a href="' + esc(devopsUrl(v.href)) + '" target="_blank" rel="noopener">Open in DEVOPS ↗</a>' : "";
     var notes = (v.notes || []).map(function (n) { return "<li><b>" + esc(n.title) + "</b> · " + esc(n.body) + "</li>"; }).join("");
     var threads = (v.threads || []).map(function (t) {
@@ -535,14 +535,17 @@
           return '<li><button type="button" class="fnd-link" data-k="' + esc(String(h.view || "").replace(/^.*k=/, "")) + '">' + esc(h.title) + '</button> <span class="fnd-addr">' + esc(h.address) + "</span></li>";
         }).join("") + "</ul>";
     }).join("");
-    view.innerHTML = '<div class="fnd-view-bar"><button type="button" class="fnd-ghost" id="viewClose" title="Esc">Close</button>' + dv + "</div>" +
+    var isRose = (f.kind === "rosedoc") || /\.rosedoc(\/|$)/i.test(String(v.path || ""));
+    var roseOpen = isRose ? '<button type="button" class="fnd-open-rose" id="openRose" data-tip="Open this document in roseDOC">' + ROSE_IC + "<span>Open in roseDOC</span></button>" : "";
+    view.innerHTML = '<div class="fnd-view-bar"><button type="button" class="fnd-ghost" id="viewClose" data-tip="Close preview" data-key="Esc">Close</button>' + roseOpen + dv + "</div>" +
+      (isRose ? '<div class="fnd-view-kind">' + ROSE_IC + "<span>roseDOC</span></div>" : "") +
       "<h2>" + esc(v.title) + '</h2><div class="fnd-addr">' + esc(v.address) + (v.where ? " · " + esc(v.where) : "") + "</div>" +
       "<h3>Facts</h3><table>" + rows.join("") + "</table>" +
       (notes ? "<h3>Cab notes</h3><ul>" + notes + "</ul>" : "") +
       (threads ? '<h3>Cross-threads</h3><div>' + threads + "</div>" : "") +
       '<h3 class="fnd-text-h">Text <span class="fnd-seg" role="group" aria-label="preview">' +
       '<button type="button" data-mode="rendered">Rendered</button><button type="button" data-mode="raw">Raw</button></span>' +
-      '<button type="button" class="fnd-ghost fnd-copymd" id="copyMd" title="Copy the whole file as markdown">Copy markdown</button></h3>' +
+      '<button type="button" class="fnd-ghost fnd-copymd" id="copyMd" data-tip="Copy the whole file as markdown">Copy markdown</button></h3>' +
       '<div id="viewText" class="fnd-text"></div>';
     curText = v.text || "";
     paintText(f.ext || "", v.path || "");
@@ -723,7 +726,7 @@
     var u = location.href;
     (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
       $("#advNote").textContent = "Link copied.";
-    }, function () { window.prompt("Copy this link", u); });
+    }, function () { rwPrompt("Copy this link", "Copy the address below.", u); });
   });
   $("#adv").addEventListener("input", function (e) {
     if (e.target.matches("input:not([type=checkbox]):not([type=date])")) { paintAsQuery(); run(false); }
@@ -1052,8 +1055,9 @@
   function ctxShow(x, y, acts, back) {
     ctxActs = acts; ctxBack = back || null;
     ctx.innerHTML = acts.map(function (a, i) {
-      return a === "-" ? '<div class="fnd-ctx-sep" role="separator"></div>'
-        : '<button type="button" role="menuitem" data-ctx="' + i + '">' + esc(a.t) + "</button>";
+      if (a === "-") return '<div class="fnd-ctx-sep" role="separator"></div>';
+      return '<button type="button" role="menuitem" data-ctx="' + i + '">' + iconSvg(a.ic || iconFor(a.t)) +
+        '<span class="rw-menu-label">' + esc(a.t) + "</span>" + (a.k ? '<span class="rw-menu-key" data-key="' + esc(a.k) + '" aria-hidden="true"></span>' : "") + "</button>";
     }).join("");
     ctx.hidden = false; ctxAt = Date.now();
     ctx.style.left = "0px"; ctx.style.top = "0px";
@@ -1109,7 +1113,8 @@
       var i = +el.getAttribute("data-i"), it = items[i];
       if (!it) return acts;
       var k = keyOf(it);
-      acts.push({ t: "Open preview", f: function () { pick(i); } });
+      acts.push({ t: "Open preview", k: "Enter", f: function () { pick(i); } });
+      if (it.kind === "rosedoc") acts.push({ t: "Open in roseDOC", f: function () { openInRoseDoc(keyOf(it), it.title); } });
       var surf = surfaceFor(it); // FND-J: only when the owning ROM can open it from its crate id
       if (surf) acts.push({ t: "Open on Surface", f: function () { openOnSurface(surf.rom, surf.crate); } });
       if (it.devops && it.href) acts.push({ t: "Open in DEVOPS ↗", f: function () { window.open(devopsUrl(it.href), "_blank", "noopener"); } });
@@ -1138,6 +1143,7 @@
         acts.push("-");
       }
       var vv = lastView || {}, dv = view.querySelector(".fnd-view-bar a[href]");
+      if (vv.ok && $("#openRose")) acts.push({ t: "Open in roseDOC", f: function () { openInRoseDoc(openKey, vv.title); } });
       if (dv) acts.push({ t: "Open in DEVOPS ↗", f: function () { window.open(dv.href, "_blank", "noopener"); } });
       if (vv.ok) {
         var k2 = openKey;
@@ -1277,4 +1283,258 @@
     if (nv) { nv.setRestoring(false); if (!nv.current()) histCommit(); else histPaint(); }
   }
   if (openKey) viewFetch(openKey).then(paintView);
+
+  // ======================================================================
+  // fileFIND · Rosewood OS luxury polish (RW_LUX 20261227)
+  // ======================================================================
+  var ROSE_IC = '<svg class="rw-ic fnd-rose-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12C10.07 10.97 8.96 9.38 8.96 7.84C8.96 6.3 10.32 5.05 12 5.05C13.68 5.05 15.04 6.3 15.04 7.84C15.04 9.38 13.93 10.97 12 12Z"/><path d="M12 12C13.03 10.07 14.62 8.96 16.16 8.96C17.7 8.96 18.95 10.32 18.95 12C18.95 13.68 17.7 15.04 16.16 15.04C14.62 15.04 13.03 13.93 12 12Z"/><path d="M12 12C13.93 13.03 15.04 14.62 15.04 16.16C15.04 17.7 13.68 18.95 12 18.95C10.32 18.95 8.96 17.7 8.96 16.16C8.96 14.62 10.07 13.03 12 12Z"/><path d="M12 12C10.97 13.93 9.38 15.04 7.84 15.04C6.3 15.04 5.05 13.68 5.05 12C5.05 10.32 6.3 8.96 7.84 8.96C9.38 8.96 10.97 10.07 12 12Z"/></svg>';
+  var KIND_LABEL = { page: "Page", rosedoc: "roseDOC", skydoc: "skyDOC", note: "Note", chip: "Chip", txt: "Text", code: "Code", bank: "Bank" };
+  function kindLabel(k) { return KIND_LABEL[k] || k || ""; }
+
+  var EXTRA_IC = {
+    search: '<circle cx="10.75" cy="10.75" r="6.25"/><path d="m15.5 15.5 4.5 4.5"/>',
+    eye: '<path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/>',
+    doc: '<path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9Z"/><path d="M13.5 3.5V9H19"/><path d="M8.5 13h7M8.5 16.5h4.5"/>',
+    open: '<path d="M3.5 17.5V7a2 2 0 0 1 2-2h3.8l2 2.2h6.2a2 2 0 0 1 2 2v1.3"/><path d="M3.5 17.5 6 11.8a2 2 0 0 1 1.8-1.3h11.4a1.4 1.4 0 0 1 1.3 1.9l-2 5.3a2 2 0 0 1-1.9 1.3H5a1.5 1.5 0 0 1-1.5-1.5Z"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    clear: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+    similar: '<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
+    external: '<path d="M7 17 17 7"/><path d="M9 7h8v8"/>',
+    power: '<path d="M12 4v8"/><path d="M7.2 6.8a7 7 0 1 0 9.6 0"/>',
+    code: '<path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.2 5.5l-2.4 13"/>',
+    keyboard: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14h8"/>',
+    help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.6"/><path d="M12 16.8h.01"/>',
+    sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    restart: '<path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4"/><path d="M4.5 4.5v4h4"/>',
+    check: '<path d="m4.75 12.5 4.75 4.75L19.25 7"/>',
+    palette: '<path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.4 0 2-1 1.6-2.1-.5-1.4.4-2.6 1.9-2.6h1.6a3.4 3.4 0 0 0 3.4-3.4c0-5-3.8-8.9-8.5-8.9Z"/><circle cx="7.8" cy="11.5" r=".9"/><circle cx="10.5" cy="7.6" r=".9"/><circle cx="15.2" cy="8.2" r=".9"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>'
+  };
+  function iconSvg(name) {
+    if (window.RW && name && !EXTRA_IC[name]) {
+      var el = RW.icon(name);
+      if (el && el.innerHTML) return el.outerHTML;
+    }
+    var body = EXTRA_IC[name] || (window.RW ? "" : "");
+    if (!body && window.RW) { var e2 = RW.icon(name || "doc"); return e2.outerHTML; }
+    return '<svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + body + "</svg>";
+  }
+  function iconFor(t) {
+    t = String(t || "");
+    if (/^Open in roseDOC/.test(t)) return "convert-to-rose";
+    if (/^Open preview/.test(t)) return "eye";
+    if (/^Open on Surface/.test(t)) return "pop";
+    if (/^Open /.test(t)) return "external";
+    if (/^Copy path/.test(t)) return "copy-path";
+    if (/^Copy markdown/.test(t)) return "doc";
+    if (/^Copy link/.test(t)) return "link";
+    if (/^Copy/.test(t)) return "copy";
+    if (/^Find more like/.test(t)) return "similar";
+    if (/^Find selection/.test(t)) return "search";
+    if (/^Find /.test(t)) return "search";
+    if (/^Add to search/.test(t)) return "plus";
+    if (/^Leave out/.test(t)) return "minus";
+    if (/^Only /.test(t)) return "check";
+    if (/^Clear/.test(t) || /^Remove/.test(t)) return "clear";
+    if (/^Turn /.test(t)) return "power";
+    if (/^Show (raw|rendered)/.test(t)) return "code";
+    if (/^Close/.test(t)) return "clear";
+    if (/Keyboard/.test(t)) return "keyboard";
+    if (/syntax|help/i.test(t)) return "help";
+    if (/Restart/.test(t)) return "restart";
+    if (/Dress/.test(t)) return "palette";
+    if (/Advanced/.test(t)) return "sliders";
+    return "doc";
+  }
+
+  function toast(msg, kind) {
+    if (window.RosewoodToast && typeof RosewoodToast.show === "function" && document.documentElement.hasAttribute("data-rosewood-hosted")) {
+      RosewoodToast.show(msg, { kind: kind || "info" });
+      return;
+    }
+    if (window.RW) RW.toast(msg, kind);
+  }
+
+  // ---------- modal (replaces window.prompt; also the shortcut list) ----------
+  var modal = $("#rwModal"), modalDone = null;
+  function rwModalOpen(opts) {
+    $("#rwModalTitle").textContent = opts.title || "";
+    $("#rwModalText").textContent = opts.message || "";
+    $("#rwModalBody").innerHTML = opts.body || "";
+    var field = $("#rwModalField");
+    field.hidden = !opts.prompt;
+    $("#rwModalInput").value = opts.value || "";
+    $("#rwModalCancel").hidden = !!opts.alert;
+    $("#rwModalOk").textContent = opts.ok || "OK";
+    modalDone = opts.done || null;
+    if (!modal.open) modal.showModal();
+    setTimeout(function () { if (opts.prompt) { $("#rwModalInput").focus(); $("#rwModalInput").select(); } else $("#rwModalOk").focus(); }, 0);
+  }
+  function rwPrompt(title, message, value) { rwModalOpen({ title: title, message: message, prompt: true, value: value, ok: "Done", alert: true }); }
+  $("#rwModalForm").addEventListener("submit", function () { if (modalDone) modalDone($("#rwModalInput").value); modalDone = null; });
+  $("#rwModalCancel").addEventListener("click", function () { modal.close(); modalDone = null; });
+
+  function showShortcuts() {
+    var rows = [
+      ["/", "Jump to the search box"], ["Ctrl K", "Jump to the search box"],
+      ["Enter", "Preview the picked result"], ["↑ ↓", "Pick a result"],
+      ["Ctrl Shift F", "Show or hide Advanced search"], ["Ctrl B", "Show or hide the sources rail"],
+      ["Ctrl Enter", "Open a DEVOPS result in DEVOPS"], ["Alt ←  Alt →", "Back and forward"],
+      ["Esc", "Close the menu, help, Advanced search, or preview"], ["?", "Search syntax help"], ["Ctrl /", "Keyboard shortcuts"]
+    ];
+    rwModalOpen({ title: "Keyboard shortcuts", alert: true, ok: "Done", body: '<dl class="rw-modal-keys">' + rows.map(function (r) {
+      return "<dt><kbd>" + esc(r[0]) + "</kbd></dt><dd>" + esc(r[1]) + "</dd>";
+    }).join("") + "</dl>" });
+  }
+
+  // ---------- roseDOC: open the document in roseDOC ----------
+  function openInRoseDoc(k, title) {
+    if (!k) return;
+    api("api/rosedoc?k=" + encodeURIComponent(k)).then(function (j) {
+      if (!j.ok || !j.folder) { toast("Couldn't open this roseDOC right now.", "error"); return; }
+      var host = window.pywebview && window.pywebview.api;
+      if (host && typeof host.open_rom === "function") { host.open_rom("cc.rdm", j.folder); toast("Opening in roseDOC", "info"); return; }
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ desk: "cc.srf", t: "open-rom", rom: "cc.rdm", path: j.folder }, "*"); toast("Opening in roseDOC", "info"); return; } catch (e) {}
+      }
+      copyRaw(j.folder, function () { toast("roseDOC opens from the Rosewood desk. The document's folder was copied.", "info"); });
+    }, function () { toast("Couldn't open this roseDOC right now.", "error"); });
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("#openRose")) { e.preventDefault(); openInRoseDoc(openKey, (lastView || {}).title); }
+  });
+
+  // ---------- rail ----------
+  var bodyEl = $("#rwBody"), RAIL_KEY = "fnd.rail.shut";
+  function railShut(on, store) {
+    bodyEl.classList.toggle("is-rail-shut", !!on);
+    bodyEl.classList.toggle("rail-peek", !on && PHONE.matches);
+    $("#railShut").setAttribute("aria-expanded", on ? "false" : "true");
+    $("#railOpen").hidden = !on;
+    $("#railOpen").setAttribute("aria-expanded", on ? "false" : "true");
+    if (store !== false) { try { localStorage.setItem(RAIL_KEY, on ? "1" : "0"); } catch (e) {} }
+  }
+  $("#railShut").addEventListener("click", function () { railShut(true); $("#railOpen").focus(); });
+  $("#railOpen").addEventListener("click", function () { railShut(false); $("#railShut").focus(); });
+  try { if (localStorage.getItem(RAIL_KEY) === "1" || PHONE.matches) railShut(true, false); } catch (e) {}
+
+  // ---------- result types in the rail (same tri-state as Advanced) ----------
+  var railTypes = $("#railTypes");
+  [["rosedoc", "roseDOC"], ["page", "Pages"], ["note", "Notes"], ["chip", "Chips"], ["txt", "Text"], ["skydoc", "skyDOC"], ["code", "Code"], ["bank", "Banks"]].forEach(function (t) {
+    triChip(railTypes, "is", t[0], t[1]);
+  });
+  var roseOnly = $("#railRose");
+  function paintRoseOnly() { roseOnly.setAttribute("aria-pressed", tri.is.rosedoc === 1 ? "true" : "false"); }
+  roseOnly.addEventListener("click", function () {
+    if (tri.is.rosedoc === 1) delete tri.is.rosedoc; else tri.is.rosedoc = 1;
+    paintTri(); paintRoseOnly(); run(true);
+  });
+  var paintTriBase = paintTri;
+  paintTri = function () { paintTriBase(); paintRoseOnly(); paintAdvCount(); };
+  function paintAdvCount() {
+    var n = chipList().filter(function (c) { return !c.typed; }).length;
+    var b = $("#advCount");
+    b.hidden = !n;
+    b.textContent = n ? String(n) : "";
+  }
+
+  // ---------- welcome ----------
+  function paintWelcome() {
+    var searched = !!(q.value.trim() || params().toString().replace(/(^|&)k=[^&]*/, ""));
+    $(".fnd-results").classList.toggle("has-search", searched);
+  }
+  var drawBase = draw;
+  draw = function () { drawBase(); paintWelcome(); };
+  q.addEventListener("input", paintWelcome);
+
+  // ---------- Advanced drawer close + help backdrop ----------
+  $("#advClose").addEventListener("click", function () { showAdv(false); $("#advBtn").focus(); });
+  $("#helpBack").addEventListener("mousedown", function (e) { if (e.target === $("#helpBack")) { $("#help").hidden = true; $("#helpBack").hidden = true; } });
+  var helpObs = new MutationObserver(function () { $("#helpBack").hidden = $("#help").hidden; });
+  helpObs.observe($("#help"), { attributes: true, attributeFilter: ["hidden"] });
+  $("#helpBack").hidden = $("#help").hidden;
+
+  // ---------- overflow menu (rare utilities) ----------
+  var moreBtn = $("#moreMenu");
+  function openMore() {
+    var r = moreBtn.getBoundingClientRect();
+    var acts = [];
+    if (params().toString()) acts.push({ t: "Copy link to this search", ic: "link", f: function () {
+      copyRaw(linkFor(openKey), function () { toast("Search link copied.", "success"); });
+    } });
+    acts.push({ t: "Search syntax", ic: "help", k: "?", f: function () { if ($("#help").hidden) $("#helpBtn").click(); } });
+    acts.push({ t: "Keyboard shortcuts", ic: "keyboard", k: "Ctrl /", f: showShortcuts });
+    ctxShow(r.right - 220, r.bottom + 6, acts, moreBtn);
+    moreBtn.setAttribute("aria-expanded", "true");
+  }
+  moreBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (!ctx.hidden && moreBtn.getAttribute("aria-expanded") === "true") { ctxClose(false); return; }
+    openMore();
+  });
+  var ctxCloseBase = ctxClose;
+  ctxClose = function (refocus) { ctxCloseBase(refocus); moreBtn.setAttribute("aria-expanded", "false"); $("#cartBtn").setAttribute("aria-expanded", "false"); };
+
+  // ---------- cartridge menu (standalone; the desk draws its own when hosted) ----------
+  var cartBtn = $("#cartBtn");
+  function skinList() {
+    var out = [];
+    try {
+      var packs = window.__dsc && typeof __dsc.list === "function" ? __dsc.list() : null;
+      if (packs && packs.length) packs.forEach(function (p) { out.push({ id: p.code || p.id, name: p.label || p.name || p.code }); });
+    } catch (e) {}
+    if (!out.length) out = [{ id: "cc.dex", name: "Orbital Obsidian" }, { id: "cc.dxl", name: "Solar Alabaster" }];
+    return out;
+  }
+  function currentPick() { try { return localStorage.getItem("dsc-pick:cc.fnd") || ""; } catch (e) { return ""; } }
+  cartBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (!ctx.hidden && cartBtn.getAttribute("aria-expanded") === "true") { ctxClose(false); return; }
+    var r = cartBtn.getBoundingClientRect();
+    var acts = [{ t: "Dress-up…", ic: "palette", f: function () { setTimeout(openDress, 0); } }];
+    acts.push({ t: "Search syntax", ic: "help", f: function () { if ($("#help").hidden) $("#helpBtn").click(); } });
+    acts.push({ t: "Restart ROM", ic: "restart", f: function () { location.reload(); } });
+    ctxShow(r.left, r.bottom + 6, acts, cartBtn);
+    cartBtn.setAttribute("aria-expanded", "true");
+  });
+  function openDress() {
+    var r = cartBtn.getBoundingClientRect();
+    var pick = currentPick();
+    var acts = [{ t: (pick ? "" : "✓ ") + "Follow Rosewood OS", ic: "check", f: function () {
+      try { localStorage.removeItem("dsc-pick:cc.fnd"); } catch (e) {}
+      location.reload();
+    } }];
+    skinList().forEach(function (s) {
+      acts.push({ t: (pick === s.id ? "✓ " : "") + s.name, ic: "palette", f: function () {
+        try { localStorage.setItem("dsc-pick:cc.fnd", s.id); } catch (e) {}
+        if (window.__dsc && typeof __dsc.pick === "function") { try { __dsc.pick(s.id); return; } catch (e) {} }
+        location.reload();
+      } });
+    });
+    ctxShow(r.left, r.bottom + 6, acts, cartBtn);
+  }
+
+  // ---------- shortcuts ----------
+  document.addEventListener("keydown", function (e) {
+    var mod = e.ctrlKey || e.metaKey;
+    if (mod && e.shiftKey && (e.key === "F" || e.key === "f")) { e.preventDefault(); $("#advBtn").click(); return; }
+    if (mod && !e.shiftKey && (e.key === "b" || e.key === "B")) { e.preventDefault(); (bodyEl.classList.contains("is-rail-shut") ? $("#railOpen") : $("#railShut")).click(); return; }
+    if (mod && !e.shiftKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); q.focus(); q.select(); return; }
+    if (mod && e.key === "/") { e.preventDefault(); showShortcuts(); return; }
+    if (e.key === "Escape" && !$("#adv").hidden && ctx.hidden && $("#help").hidden && view.hidden && !modal.open && ta.hidden) {
+      // Esc folds the Advanced drawer once menus, help and the preview are closed
+      if ($("#adv").contains(document.activeElement)) { e.preventDefault(); showAdv(false); $("#advBtn").focus(); }
+    }
+  });
+
+  // status notes ("Link copied.") become top-center toasts
+  var sayBase = say;
+  say = function (msg, bad) {
+    if (/copied\.$/.test(msg) || /^Opening in/.test(msg)) { toast(msg.replace(/\.$/, "") + ".", bad ? "error" : "success"); return; }
+    sayBase(msg, bad);
+  };
+
 })();

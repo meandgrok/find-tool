@@ -5,3 +5,4 @@ __pycache__/
 # FIND runtime state (source on/off choices)
 prod/fnd_sys/data/
 .pytest_cache/
+proof-shots/

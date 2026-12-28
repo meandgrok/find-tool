@@ -215,6 +215,18 @@ def display_path(e: find_engine.Engine, x: dict) -> tuple[str, str]:
     return "", target.name
 
 
+def rosedoc_folder(e: find_engine.Engine, key: str) -> str:
+    """The .rosedoc folder that holds view KEY, for the desk's open-in-roseDOC hand-off; "" if it is not one."""
+    doc = e.snapshot()["views"].get(key or "")
+    if not doc:
+        return ""
+    p = Path(doc)
+    for cand in (p, p.parent):
+        if cand.name.lower().endswith(".rosedoc") and cand.is_dir():
+            return str(cand.resolve())
+    return ""
+
+
 def _view_out(v: dict, e: find_engine.Engine | None = None) -> dict:
     row, x = v["row"], v["x"]
     keep = ("title", "address", "href", "host", "host_title", "crate", "where", "hidden")
@@ -352,6 +364,13 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(404, {"ok": False, "error": "not found (or locked / hidden)"})
                 else:
                     self._json(200, {"ok": True, "devops_port": DEVOPS_PORT, **_view_out(v, engine())})
+            elif path == "/api/rosedoc":
+                # Only this computer may learn the folder, and only when asked to open it in roseDOC.
+                if not lan_gate.is_local(self):
+                    self._json(403, {"ok": False, "error": "local only"})
+                else:
+                    folder = rosedoc_folder(engine(), one("k"))
+                    self._json(200 if folder else 404, {"ok": bool(folder), "folder": folder})
             elif path == "/api/sources":
                 self._json(200, _sources_out(engine(), locked=not lan_gate.is_local(self)))
             elif path == "/api/vocab":
