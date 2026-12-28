@@ -147,14 +147,35 @@
   var toastEl = document.getElementById("rwToast");
   var toastTimer = 0;
   var TOAST_MS = 3600;
+  function isHosted() {
+    try {
+      return !!(
+        (window.RosewoodToast && window.RosewoodToast.hosted) ||
+        document.documentElement.getAttribute("data-rosewood-hosted") === "true" ||
+        (window.parent && window.parent !== window)
+      );
+    } catch (e) { return false; }
+  }
   function toast(text, kind) {
     if (!text) return;
+    var k = kind || "info";
+    try { document.dispatchEvent(new CustomEvent("rw:toast", { detail: { rom: "cc.fnd", text: text, kind: k } })); } catch (err) {}
+    if (isHosted()) {
+      if (toastEl) toastEl.hidden = true;
+      try {
+        if (window.RosewoodToast && window.RosewoodToast.hosted && typeof window.RosewoodToast.show === "function") {
+          window.RosewoodToast.show(text, { kind: k, source: "fileFIND" });
+        } else if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "rosewood:toast", message: text, kind: k, rom: "cc.fnd", source: "fileFIND" }, "*");
+        }
+      } catch (err) {}
+      return;
+    }
     toastEl.textContent = text;
-    toastEl.classList.toggle("is-error", kind === "error");
+    toastEl.classList.toggle("is-error", k === "error");
     toastEl.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toastEl.hidden = true; }, TOAST_MS);
-    try { document.dispatchEvent(new CustomEvent("rw:toast", { detail: { rom: "cc.rdm", text: text, kind: kind || "info" } })); } catch (err) {}
   }
 
   // ---------- the shared spelling menu wears the same rows and icons ----------
