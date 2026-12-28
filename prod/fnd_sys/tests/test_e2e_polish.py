@@ -561,3 +561,83 @@ def test_lan_guest_sources_locked(browser, guest_base, guest_cookie):
     page.fill("#q", "thorn")
     page.wait_for_selector(".fnd-item")
     ctx.close()
+
+
+# ---------- x clear button restores the calm empty state ----------
+def _empty_state(page):
+    return page.evaluate("""() => {
+      const vis = el => !!el && !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0;
+      const w = document.querySelector('#welcome');
+      return {
+        q: document.querySelector('#q').value,
+        url: location.search,
+        welcome: vis(w) && w.textContent.indexOf('Search your file cabinet.') >= 0,
+        rows: document.querySelectorAll('.fnd-item, .fnd-empty').length,
+        back: vis(document.querySelector('#navback')),
+        fwd: vis(document.querySelector('#navfwd')),
+        nav: vis(document.querySelector('.fnd-list-head .navhist')),
+        status: document.querySelector('#status').textContent.trim(),
+        view: !document.querySelector('#view').hidden,
+      };
+    }""")
+
+
+def test_clear_button_restores_welcome_empty_state(browser, base):
+    page = _page(browser, base)
+    page.wait_for_selector("#welcome")
+    fresh = _empty_state(page)
+    assert fresh["welcome"] and not fresh["back"]
+    _search(page, "rose")
+    assert _rows(page) >= 3
+    assert page.locator("#qClear").is_visible()
+    page.click("#qClear")
+    page.wait_for_timeout(500)
+    after = _empty_state(page)
+    assert after["q"] == "" and after["url"] == "", after
+    assert after["welcome"], after
+    assert after["rows"] == 0, after
+    assert not after["back"] and not after["nav"], after
+    assert after["status"] == "", after
+    assert page.locator("#qClear").is_hidden()
+    # with a preview open and history behind it, x still lands on the same calm empty state
+    _search(page, "rose")
+    page.locator(".fnd-item").first.click()
+    page.wait_for_selector("#view:not([hidden]) h2")
+    page.locator(".fnd-item").nth(1).click()
+    page.wait_for_timeout(400)
+    page.click("#qClear")
+    page.wait_for_timeout(500)
+    after = _empty_state(page)
+    assert after["q"] == "" and after["url"] == "", after
+    assert after["welcome"], after
+    assert not after["view"], after
+    assert not after["back"] and not after["fwd"] and not after["nav"], after
+    # searching again brings results (and history chevrons behave as before)
+    _search(page, "thorn")
+    assert _rows(page) >= 1
+    assert not _empty_state(page)["welcome"]
+    page.context.close()
+
+
+# ---------- HIG: text fields keep built-in spellcheck ----------
+def test_all_text_inputs_keep_spellcheck(browser, base):
+    page = _page(browser, base)
+    page.click("#advBtn")
+    page.wait_for_selector("#adv:not([hidden])")
+    for fid in ("a_exclude", "a_tag", "a_xtag", "a_cite", "a_word", "a_crate", "a_author", "a_ext"):
+        assert page.locator("#" + fid).is_visible(), fid
+        assert page.evaluate("id => document.getElementById(id).spellcheck", fid) is True, fid
+    page.click("#addField")
+    page.wait_for_selector("#frows .f-name")
+    page.fill("#frows .f-name", "mood")
+    page.wait_for_selector("#frows .f-v")
+    bad = page.evaluate("""() => Array.from(document.querySelectorAll('input, textarea')).filter(el => {
+        const t = (el.getAttribute('type') || 'text').toLowerCase();
+        if (el.tagName === 'INPUT' && !['text', 'search'].includes(t)) return false;
+        if (el.hidden || el.getClientRects().length === 0) return false;
+        return el.spellcheck !== true;
+      }).map(el => el.id || el.className || el.outerHTML.slice(0, 60))""")
+    assert bad == [], bad
+    checked = page.evaluate("""() => Array.from(document.querySelectorAll('#adv input')).filter(el => ['text', 'search'].includes((el.getAttribute('type') || 'text').toLowerCase()) && el.getClientRects().length).length""")
+    assert checked >= 10, checked  # 8 Filters inputs + the dynamic field name and value
+    page.context.close()

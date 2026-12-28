@@ -53,21 +53,21 @@
             <fieldset>
               <legend>Words</legend>
               <label><span>Match</span> <select id="a_match"><option value="">all words</option><option value="any">any word</option></select></label>
-              <label><span>Leave out</span> <input id="a_exclude" placeholder="words, comma separated" spellcheck="false"></label>
+              <label><span>Leave out</span> <input id="a_exclude" placeholder="words, comma separated" spellcheck="true"></label>
               <label class="fnd-check"><input type="checkbox" id="a_plain"> <span>Plain DEVOPS search</span></label>
             </fieldset>
             <fieldset>
               <legend>Tags &amp; cites</legend>
-              <label><span>Include tags</span> <input id="a_tag" data-ta="tag" data-multi="1" placeholder="rose, thorn" spellcheck="false"></label>
-              <label><span>Exclude tags</span> <input id="a_xtag" data-ta="tag" data-multi="1" placeholder="draft" spellcheck="false"></label>
-              <label><span>Cites</span> <input id="a_cite" data-ta="cite" data-multi="1" placeholder="EN-gideon, OT-001" spellcheck="false"></label>
-              <label><span>$words</span> <input id="a_word" data-ta="word" data-multi="1" placeholder="menthol" spellcheck="false"></label>
+              <label><span>Include tags</span> <input id="a_tag" data-ta="tag" data-multi="1" placeholder="rose, thorn" spellcheck="true"></label>
+              <label><span>Exclude tags</span> <input id="a_xtag" data-ta="tag" data-multi="1" placeholder="draft" spellcheck="true"></label>
+              <label><span>Cites</span> <input id="a_cite" data-ta="cite" data-multi="1" placeholder="EN-gideon, OT-001" spellcheck="true"></label>
+              <label><span>$words</span> <input id="a_word" data-ta="word" data-multi="1" placeholder="menthol" spellcheck="true"></label>
             </fieldset>
             <fieldset>
               <legend>Crate &amp; author</legend>
-              <label><span>Crate</span> <input id="a_crate" data-ta="crate" data-multi="1" placeholder="crate.B2101C59&hellip;" spellcheck="false"></label>
-              <label><span>Author</span> <input id="a_author" data-ta="author" data-multi="1" placeholder="who wrote it" spellcheck="false"></label>
-              <label><span>File type</span> <input id="a_ext" data-ta="ext" data-multi="1" placeholder="md, sky, txt, chip" spellcheck="false"></label>
+              <label><span>Crate</span> <input id="a_crate" data-ta="crate" data-multi="1" placeholder="crate.B2101C59&hellip;" spellcheck="true"></label>
+              <label><span>Author</span> <input id="a_author" data-ta="author" data-multi="1" placeholder="who wrote it" spellcheck="true"></label>
+              <label><span>File type</span> <input id="a_ext" data-ta="ext" data-multi="1" placeholder="md, sky, txt, chip" spellcheck="true"></label>
             </fieldset>
             <fieldset>
               <legend>Dates</legend>
@@ -165,7 +165,7 @@
     <h2 id="rwModalTitle"></h2>
     <p class="rw-modal-text" id="rwModalText"></p>
     <div class="rw-modal-body" id="rwModalBody"></div>
-    <label class="rw-modal-field" id="rwModalField" hidden><input id="rwModalInput" spellcheck="false" aria-label="Value"></label>
+    <label class="rw-modal-field" id="rwModalField" hidden><input id="rwModalInput" spellcheck="true" aria-label="Value"></label>
     <div class="rw-modal-actions"><button type="button" id="rwModalCancel">Cancel</button><button type="submit" class="rw-btn-primary" id="rwModalOk">OK</button></div>
   </form>
 </dialog>

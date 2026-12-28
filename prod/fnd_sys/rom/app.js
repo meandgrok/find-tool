@@ -717,7 +717,13 @@
   var qClear = $("#qClear");
   function paintClear() { if (qClear) qClear.hidden = !q.value; }
   if (qClear) qClear.addEventListener("click", function () {
-    q.value = ""; paintClear(); histForce = true; run(true); q.focus();
+    q.value = ""; paintClear();
+    // × clears the whole search the way deleting the query by hand does: back to the calm welcome,
+    // with the preview closed and no stray history chevron left over the empty state.
+    if (!view.hidden) closeViewQuiet();
+    histForce = true; run(true);
+    if (!params().toString()) resetToWelcome();
+    q.focus();
   });
   paintClear();
   q.addEventListener("keydown", function (e) {
@@ -917,7 +923,7 @@
     var badge = info && info.type && info.type !== "text"
       ? '<button type="button" class="fnd-ghost fnd-small f-swap" title="switch between a range and typed text">' + (kind === "text" ? "range" : "text") + "</button>" : "";
     if (kind === "text") {
-      box.innerHTML = '<input class="f-v" placeholder="value (blank = has this field)" spellcheck="false">' + badge;
+      box.innerHTML = '<input class="f-v" placeholder="value (blank = has this field)" spellcheck="true">' + badge;
       r.v = box.querySelector(".f-v"); r.lo = r.hi = null;
       r.v.value = value || "";
       taWire(r.v);
@@ -947,7 +953,7 @@
     var el = document.createElement("div");
     el.className = "fnd-frow";
     el.innerHTML = '<select class="f-mode" title="has / does not have"><option value="">has</option><option value="not">not</option></select>' +
-      '<input class="f-name" placeholder="field name" spellcheck="false"><span class="f-val"></span>' +
+      '<input class="f-name" placeholder="field name" spellcheck="true"><span class="f-val"></span>' +
       '<button type="button" class="f-del" title="remove">×</button>';
     $("#frows").appendChild(el);
     var r = { el: el, name: el.querySelector(".f-name"), kind: "text", v: null, lo: null, hi: null, mode: mode || "",
@@ -1495,6 +1501,19 @@
     var searched = !!(q.value.trim() || params().toString().replace(/(^|&)k=[^&]*/, ""));
     $(".fnd-results").classList.toggle("has-search", searched);
   }
+  // Nothing searched and nothing filtered: show the welcome, drop stale results, and park the history chevrons.
+  function resetToWelcome() {
+    seq++; // drop any search answer still on its way; the pending go() saves the emptied address bar
+    list.innerHTML = ""; status.textContent = ""; items = []; typed = { q: "", ops: [] }; paintChips();
+    if (!view.hidden) closeViewQuiet();
+    paintWelcome();
+    document.body.classList.toggle("fnd-is-welcome", !$(".fnd-results").classList.contains("has-search"));
+  }
+  var paintWelcomeBase = paintWelcome;
+  paintWelcome = function () {
+    paintWelcomeBase();
+    document.body.classList.toggle("fnd-is-welcome", !$(".fnd-results").classList.contains("has-search"));
+  };
   var drawBase = draw;
   draw = function () { drawBase(); paintWelcome(); };
   q.addEventListener("input", paintWelcome);

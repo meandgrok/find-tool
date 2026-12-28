@@ -933,3 +933,6 @@ summary:focus-visible { outline: 2px solid var(--lux-focus); outline-offset: 2px
 /* rail search focus: the Start Menu's soft brass ring on the field, no inner box cutting the placeholder */
 .fnd-qbar .fnd-qwrap input[type="search"]:focus-visible { outline: 2px solid transparent !important; outline-offset: 2px; }
 .fnd-qbar .fnd-qwrap:focus-within { border-color: var(--lux-brass); box-shadow: 0 0 0 2px color-mix(in srgb, var(--lux-brass) 26%, transparent); }
+
+/* Empty state after clearing: the welcome stands alone, with no history chevrons or results header above it. */
+body.fnd-is-welcome .fnd-list-head .navhist { display: none; }
