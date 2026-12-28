@@ -205,6 +205,7 @@ def test_cross_thread_links_are_buttons(browser, base):
     page.locator(".fnd-item").first.click()
     page.wait_for_selector("#view:not([hidden]) h2")
     assert page.locator('#view a[href="#"]').count() == 0
+    page.locator("#view .fnd-pv-details").evaluate("e => e.open = true")  # cross-threads live in the folded Details section
     n = page.locator("#view .fnd-link[data-k]").count()
     if n:  # threads only show when pages share a cite
         assert page.locator("#view .fnd-link[data-k]").first.evaluate("e => e.tagName + e.type") == "BUTTONbutton"
@@ -216,12 +217,12 @@ def test_cross_thread_links_are_buttons(browser, base):
 # ---------- 3. focus outlines ----------
 def test_focus_visible_outlines(browser, base):
     page = _page(browser, base, q="rose")
-    page.click("#advBtn")
+    page.click("#advBtn")  # opens the Filters section in the left search rail
     page.locator(".fnd-item").first.click()
     page.wait_for_selector("#view:not([hidden]) #viewClose")
     page.evaluate("document.querySelector('#navback').disabled = false; document.querySelector('#navfwd').disabled = false")
-    ids = ["#bar .fnd-go", "#advBtn", "#helpBtn", "#navback", "#navfwd", "#advGo", "#advReset", "#advCopy", "#asQueryUse",
-           "#viewClose", "#copyMd", '.fnd-item[data-i="0"]', ".fnd-item .fnd-tag"]
+    ids = ["#q", "#qClear", "#moreMenu", "#advBtn", "#helpBtn", "#navback", "#navfwd", "#advReset", "#advCopy", "#asQueryUse",
+           "#viewClose", "#copyMd", "#modeToggle", '.fnd-item[data-i="0"]', ".fnd-item .fnd-tag"]
     page.keyboard.press("Shift")  # keyboard modality, so .focus() counts as :focus-visible
     for sel in ids:
         el = page.locator(sel).first
@@ -233,13 +234,14 @@ def test_focus_visible_outlines(browser, base):
 # ---------- 4. wording ----------
 def test_button_wording(browser, base):
     page = _page(browser, base, q="rose garden")
-    assert page.inner_text("#bar .fnd-go") == "Find"
-    assert page.inner_text("#advGo") == "Find"
+    # three-pane layout: no Find buttons; the preview actions are quiet icon buttons named for screen readers
+    assert page.locator(".fnd-go").count() == 0
+    page.click("#advBtn")
     assert page.inner_text("#asQueryUse") == "Put in search box"
     page.locator(".fnd-item").first.click()
     page.wait_for_selector("#view:not([hidden]) #viewClose")
-    assert page.inner_text("#viewClose") == "Close"
-    assert page.inner_text("#copyMd") == "Copy markdown"
+    assert page.get_attribute("#viewClose", "aria-label") == "Close preview"
+    assert page.get_attribute("#copyMd", "aria-label") == "Copy markdown"
     page.goto(base + "?q=rose&tag=flower&ext=md")
     page.wait_for_selector("#chipsAll")
     assert page.inner_text("#chipsAll") == "Clear all"
@@ -324,12 +326,12 @@ def test_phone_layout(browser, base):
     page = _page(browser, base, 390, 844, q="rose")
     sw = page.evaluate("[document.documentElement.scrollWidth, document.body.scrollWidth]")
     assert max(sw) <= 390, sw
-    for sel in ("#q", "#bar .fnd-go", "#advBtn", "#helpBtn"):
+    for sel in ("#q", "#advBtn", "#helpBtn", "#moreMenu"):
         b = page.locator(sel).bounding_box()
         assert b["x"] >= 0 and b["x"] + b["width"] <= 390, (sel, b)
     page.locator(".fnd-item", has_text="Rose Garden").first.click()
     page.wait_for_selector("#view:not([hidden]) h2")
-    top = page.locator(".fnd-top").bounding_box()
+    top = page.locator("header.rw-win-bar").bounding_box()
     vb = page.locator("#view").bounding_box()
     assert vb["y"] >= top["y"] + top["height"] - 1, (vb, top)  # under the bars, not over them
     assert vb["x"] >= 0 and vb["x"] + vb["width"] <= 390
@@ -337,12 +339,14 @@ def test_phone_layout(browser, base):
     page.locator("#view").evaluate("e => e.scrollTop = 600")  # Close stays reachable after scrolling
     cb = page.locator("#viewClose").bounding_box()
     assert cb["y"] >= vb["y"] - 1 and cb["y"] < vb["y"] + 60, cb
+    page.locator("#view .fnd-pv-details").evaluate("e => e.open = true")
     page.locator('#view .fnd-tag[data-run="author:gardener"]').click()
     page.wait_for_function("new URLSearchParams(location.search).get('q') === 'author:gardener'")
     assert page.locator("#view").is_hidden()  # tapping a chip shows the new results
+    assert page.locator("#q").is_visible()  # the search rail (with the search box) is reachable on the phone
     page.click("#advBtn")
-    adv = page.locator("#adv").bounding_box()
-    assert adv["height"] <= 844 * 0.5, adv
+    rail = page.locator("#rail").bounding_box()
+    assert rail["height"] <= 844 * 0.5, rail
     assert max(page.evaluate("[document.documentElement.scrollWidth, document.body.scrollWidth]")) <= 390
     res = page.locator(".fnd-results").bounding_box()
     assert res["height"] >= 150, res
@@ -386,6 +390,7 @@ def test_reset_stale_preview_and_facts(browser, base):
     page = _page(browser, base, q="rose garden")
     page.locator(".fnd-item", has_text="Rose Garden").first.click()
     page.wait_for_selector("#view:not([hidden]) h2")
+    page.locator("#view .fnd-pv-details").evaluate("e => e.open = true")
     facts = page.locator("#view table").first.locator("tr td:first-child").all_inner_texts()
     for k in ("author", "created"):
         assert facts.count(k) == 1, facts
@@ -407,58 +412,50 @@ def test_reset_stale_preview_and_facts(browser, base):
     assert page.evaluate("location.search") == ""
 
 
-# ---------- decision 1: Advanced open on a fresh load, folds when a search runs ----------
-def test_advanced_open_on_fresh_load_and_folds(browser, base):
+# ---------- three-pane layout: all search lives in the left rail; Filters start folded ----------
+def test_three_pane_rail_holds_search_and_filters_fold(browser, base):
     page = _page(browser, base)
-    assert page.locator("#adv").is_visible()
-    assert page.get_attribute("#advBtn", "aria-expanded") == "true"
-    page.fill("#q", "rose")  # typing a search in the box folds it
-    page.wait_for_selector(".fnd-item")
+    assert page.locator("#rail #q").is_visible()
+    assert page.locator("#rail #a_in").count() == 1
+    assert page.locator("#rail #adv").count() == 1
+    assert page.locator(".fnd-top").count() == 0 and page.locator(".fnd-go").count() == 0
+    assert page.locator("#view").is_hidden()  # the preview pane only comes in when a result is picked
     assert page.locator("#adv").is_hidden()
     assert page.get_attribute("#advBtn", "aria-expanded") == "false"
-    page.click("#advBtn")  # the button still toggles it by hand
+    page.click("#advBtn")
+    assert page.locator("#adv").is_visible()
+    assert page.get_attribute("#advBtn", "aria-expanded") == "true"
+    page.fill("#q", "rose")  # searching never folds the filters away
+    page.wait_for_selector(".fnd-item")
     assert page.locator("#adv").is_visible()
     page.click("#advBtn")
     assert page.locator("#adv").is_hidden()
-    # Enter in the box
-    page = _page(browser, base)
-    page.fill("#q", "")
-    page.press("#q", "Enter")
-    assert page.locator("#adv").is_visible()  # nothing to search yet: stays open
-    page.type("#q", "thorn")
-    page.press("#q", "Enter")
-    page.wait_for_selector(".fnd-item")
-    assert page.locator("#adv").is_hidden()
-    # the Find button
-    page = _page(browser, base)
-    page.fill("#a_tag", "flower")  # filling the panel keeps it open while you work
-    page.wait_for_timeout(500)
+    page.keyboard.press("Control+Shift+F")
     assert page.locator("#adv").is_visible()
-    page.click("#advGo")
-    page.wait_for_function("document.querySelector('#adv').hidden")
-    assert page.evaluate("document.activeElement.id") == "advBtn"
-    # a chip in a preview
-    page = _page(browser, base)
-    page.fill("#q", "rose garden")
-    page.wait_for_selector(".fnd-item")
     page.locator(".fnd-item").first.click()
-    page.wait_for_selector("#view:not([hidden]) .fnd-tag")
-    page.click("#advBtn")
-    page.locator('#view .fnd-tag[data-run="author:gardener"]').click()
-    page.wait_for_function("document.querySelector('#adv').hidden")
+    page.wait_for_selector("#view:not([hidden]) h2")
+    assert page.locator("#view").is_visible()
+    page.keyboard.press("Escape")
+    assert page.locator("#view").is_hidden()
+    # the rail toggle lives in the top bar only while the rail is shut, and Ctrl+B brings it back
+    page.keyboard.press("Control+b")
+    assert page.locator("#rail").is_hidden()
+    assert page.locator("#railOpen").is_visible()
+    page.keyboard.press("Control+b")
+    assert page.locator("#q").is_visible()
+    assert page.inner_text(".rw-win-title").strip() == "fileFIND"
 
 
-def test_shared_link_keeps_advanced_folded(browser, base):
+def test_shared_link_keeps_filters_folded(browser, base):
     for url in ("?q=rose", "?tag=flower", "?q=rose&in=shelf"):
         ctx = browser.new_context(viewport={"width": 1280, "height": 800})
         page = ctx.new_page()
         page.goto(base + url)
         page.wait_for_selector(".fnd-item")
         assert page.locator("#adv").is_hidden(), url
-        assert page.get_attribute("#advBtn", "aria-expanded") == "false", url
         ctx.close()
-    page = _page(browser, base, 390, 844)  # phone, fresh: open too, and the page still fits
-    assert page.locator("#adv").is_visible()
+    page = _page(browser, base, 390, 844)  # phone: the rail with the search box is shown, and the page still fits
+    assert page.locator("#q").is_visible()
     assert max(page.evaluate("[document.documentElement.scrollWidth, document.body.scrollWidth]")) <= 390
 
 
@@ -489,6 +486,7 @@ def test_no_disk_paths_in_preview_or_source_tips(browser, base):
     page.evaluate("navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); }")
     page.locator(".fnd-item", has_text="Rose Garden").first.click()
     page.wait_for_selector("#view:not([hidden]) h2")
+    page.locator("#view .fnd-pv-details").evaluate("e => e.open = true")
     shown = page.inner_text("#view")
     assert not _leaks(shown), shown
     assert "Test shelf / notes/rose-garden.md" in shown
@@ -536,7 +534,7 @@ def test_lan_guest_sources_locked(browser, guest_base, guest_cookie):
     page = ctx.new_page()
     page.goto(guest_base)
     page.wait_for_selector("#a_in .fnd-src")
-    assert page.locator("#adv").is_visible()
+    assert page.locator("#a_in").is_visible()
     sw = page.locator("#a_in .fnd-sw").first
     assert sw.get_attribute("aria-disabled") == "true"
     assert "desk copy" in (sw.get_attribute("data-tip") or sw.get_attribute("title") or "")

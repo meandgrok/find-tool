@@ -171,6 +171,7 @@
   }
   function load(p) {
     q.value = p.get("q") || "";
+    if (typeof paintClear === "function") paintClear();
     TEXT.concat(SELECT).forEach(function (k) { var el = $("#a_" + k); if (el) el.value = p.get(k) || ""; });
     $("#a_plain").checked = p.get("plain") === "1";
     clearRows();
@@ -496,11 +497,20 @@
   }
   var lastView = null;
   function pathLabel(v) { return (v.src_title ? v.src_title + " / " : "") + (v.path || ""); }
+  var PV_IC = {
+    close: '<svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
+    copy: '<svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>',
+    code: '<svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.2 5.5l-2.4 13"/></svg>',
+    eye: '<svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>'
+  };
+  function pvClose() {
+    return '<button type="button" class="fnd-pv-btn" id="viewClose" data-tip="Close preview" data-key="Esc" aria-label="Close preview">' + PV_IC.close + "</button>";
+  }
   function paintView(v) {
     view.hidden = false;
     lastView = v;
     if (!v.ok) {
-      view.innerHTML = '<div class="fnd-view-bar"><button type="button" class="fnd-ghost" id="viewClose" data-tip="Close preview" data-key="Esc">Close</button></div>' +
+      view.innerHTML = '<div class="fnd-view-bar fnd-pv-head"><div class="fnd-pv-left"><p class="fnd-pv-crumb">Preview</p></div><div class="fnd-pv-acts">' + pvClose() + "</div></div>" +
         '<p class="fnd-err" role="alert">The preview did not load: ' + esc(v.error || "unknown error") + "</p>";
       say("Preview did not load", true);
       return;
@@ -527,7 +537,7 @@
       add(k, esc([].concat(fields[k]).join(", ")));
     });
     add("in", '<span class="fnd-addr">' + esc(pathLabel(v)).replace(/\//g, '/<wbr>') + "</span>"); // source + path inside it, never the disk path
-    var dv = f.devops && v.href ? '<a href="' + esc(devopsUrl(v.href)) + '" target="_blank" rel="noopener">Open in DEVOPS ↗</a>' : "";
+    var dv = f.devops && v.href ? '<a class="fnd-pv-dv" href="' + esc(devopsUrl(v.href)) + '" target="_blank" rel="noopener">Open in DEVOPS ↗</a>' : "";
     var notes = (v.notes || []).map(function (n) { return "<li><b>" + esc(n.title) + "</b> · " + esc(n.body) + "</li>"; }).join("");
     var threads = (v.threads || []).map(function (t) {
       return "<h3>" + esc(t.label) + " · " + (t.n || 0) + ' <button type="button" class="fnd-tag" data-run="' + esc(t.token || t.label) + '">Find</button></h3><ul class="fnd-thread">' +
@@ -536,17 +546,32 @@
         }).join("") + "</ul>";
     }).join("");
     var isRose = (f.kind === "rosedoc") || /\.rosedoc(\/|$)/i.test(String(v.path || ""));
-    var roseOpen = isRose ? '<button type="button" class="fnd-open-rose" id="openRose" data-tip="Open this document in roseDOC">' + ROSE_IC + "<span>Open in roseDOC</span></button>" : "";
-    view.innerHTML = '<div class="fnd-view-bar"><button type="button" class="fnd-ghost" id="viewClose" data-tip="Close preview" data-key="Esc">Close</button>' + roseOpen + dv + "</div>" +
-      (isRose ? '<div class="fnd-view-kind">' + ROSE_IC + "<span>roseDOC</span></div>" : "") +
-      "<h2>" + esc(v.title) + '</h2><div class="fnd-addr">' + esc(v.address) + (v.where ? " · " + esc(v.where) : "") + "</div>" +
-      "<h3>Facts</h3><table>" + rows.join("") + "</table>" +
+    var roseOpen = isRose ? '<button type="button" class="fnd-pv-btn fnd-pv-rose" id="openRose" data-tip="Open in roseDOC" aria-label="Open in roseDOC">' + ROSE_IC + "</button>" : "";
+    var raw = viewMode() === "raw";
+    var crumbBits = [];
+    if (v.src_title) crumbBits.push(esc(v.src_title));
+    if (v.path) crumbBits.push(esc(String(v.path).replace(/(\.rosedoc)\/file\.(md|sky)$/i, "$1")));
+    var crumb = crumbBits.join(' / ') || esc(v.address || "");
+    var fname = String(v.path || "").replace(/\/$/, "").split("/").pop() || "";
+    var pk = /([^/]+)\.rosedoc(?:\/|$)/i.exec(String(v.path || ""));
+    if (pk) fname = pk[1] + ".rosedoc";
+    view.innerHTML = '<div class="fnd-view-bar fnd-pv-head"><div class="fnd-pv-left">' +
+      '<p class="fnd-pv-crumb">' + crumb + (isRose ? ' <span class="fnd-kind is-rose fnd-pv-badge">' + ROSE_IC + "roseDOC</span>" : "") + "</p>" +
+      "<h2>" + esc(v.title) + "</h2>" +
+      (fname && fname !== v.title ? '<p class="fnd-pv-sub">' + esc(fname) + (v.where ? " · " + esc(v.where) : "") + "</p>" : (v.where ? '<p class="fnd-pv-sub">' + esc(v.where) + "</p>" : "")) +
+      "</div>" +
+      '<div class="fnd-pv-acts">' + roseOpen +
+      '<button type="button" class="fnd-pv-btn fnd-copymd" id="copyMd" data-tip="Copy markdown" aria-label="Copy markdown">' + PV_IC.copy + "</button>" +
+      '<button type="button" class="fnd-pv-btn fnd-pv-mode" id="modeToggle" data-tip="' + (raw ? "Show rendered" : "Show raw") + '" aria-label="' + (raw ? "Show rendered" : "Show raw") + '" aria-pressed="' + (raw ? "true" : "false") + '">' + (raw ? PV_IC.eye : PV_IC.code) + "</button>" +
+      '<span class="fnd-seg fnd-seg-quiet" role="group" aria-label="preview" hidden>' +
+      '<button type="button" data-mode="rendered">Rendered</button><button type="button" data-mode="raw">Raw</button></span>' +
+      pvClose() + "</div></div>" +
+      '<div id="viewText" class="fnd-text"></div>' +
+      '<details class="fnd-pv-details"><summary class="fnd-acc-sum"><svg class="rw-ic fnd-acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg><span>Details' + (threads ? " &amp; cross-threads" : "") + "</span></summary>" +
+      "<h3>Facts</h3><table>" + rows.join("") + "</table>" + dv +
       (notes ? "<h3>Cab notes</h3><ul>" + notes + "</ul>" : "") +
       (threads ? '<h3>Cross-threads</h3><div>' + threads + "</div>" : "") +
-      '<h3 class="fnd-text-h">Text <span class="fnd-seg" role="group" aria-label="preview">' +
-      '<button type="button" data-mode="rendered">Rendered</button><button type="button" data-mode="raw">Raw</button></span>' +
-      '<button type="button" class="fnd-ghost fnd-copymd" id="copyMd" data-tip="Copy the whole file as markdown">Copy markdown</button></h3>' +
-      '<div id="viewText" class="fnd-text"></div>';
+      "</details>";
     curText = v.text || "";
     paintText(f.ext || "", v.path || "");
     if (nv && nv.isRestoring()) {
@@ -570,6 +595,15 @@
       var on = b.getAttribute("data-mode") === mode;
       b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    var mt = $("#modeToggle");
+    if (mt) {
+      var toRaw = mode !== "raw";
+      mt.innerHTML = toRaw ? PV_IC.code : PV_IC.eye;
+      mt.setAttribute("data-tip", toRaw ? "Show raw" : "Show rendered");
+      mt.setAttribute("aria-label", toRaw ? "Show raw" : "Show rendered");
+      mt.setAttribute("aria-pressed", mode === "raw" ? "true" : "false");
+      mt.classList.toggle("is-on", mode === "raw");
+    }
     var fresh = box.cloneNode(false); // drop the old copy listener with the old blocks
     box.parentNode.replaceChild(fresh, box);
     box = fresh;
@@ -641,7 +675,7 @@
   // ---------- wiring ----------
   var PHONE = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
   function runQuery(text, fromView) {
-    histCaptureScroll(); q.value = text; showAdv(false);
+    histCaptureScroll(); q.value = text; paintClear();
     if (fromView && PHONE.matches && !view.hidden) closeViewQuiet(); // FND-A: on the phone the preview covers the list, so show the new results
     histForce = true; run(true); q.focus();
   }
@@ -658,7 +692,7 @@
       return;
     }
     if (e.target.id === "moreBtn") { pageLimit = Math.min(MAX, pageLimit + PAGE); moreAsk = true; run(true); return; }
-    if (e.target.id === "viewClose") { closeView(); return; }
+    if (e.target.closest && e.target.closest("#viewClose")) { closeView(); return; }
     var mb = e.target.closest(".fnd-seg [data-mode]");
     if (mb) {
       try { localStorage.setItem(MODE_KEY, mb.getAttribute("data-mode")); } catch (err) { /* private mode */ }
@@ -666,14 +700,26 @@
       paintText((vv.facts || {}).ext || "", vv.path || "");
       return;
     }
-    if (e.target.id === "copyMd") { copyText(curText, e.target); return; }
+    if (e.target.closest && e.target.closest("#copyMd")) { copyRaw(curText, function () { toast("Markdown copied.", "success"); }); return; }
+    if (e.target.closest && e.target.closest("#modeToggle")) {
+      var other = viewMode() === "raw" ? "rendered" : "raw";
+      var seg = view.querySelector('.fnd-seg [data-mode="' + other + '"]');
+      if (seg) seg.click();
+      return;
+    }
     var li = e.target.closest(".fnd-item");
     if (li) pick(+li.getAttribute("data-i"));
   });
-  // Advanced starts open on a fresh load and folds away when a search runs, so the results get the room
-  function foldAdv() { if (!$("#adv").hidden && params().toString()) showAdv(false); }
+  // The Filters accordion lives in the left search rail; searching never folds it away under her hands
+  function foldAdv() { /* no-op since the three-pane layout */ }
   $("#bar").addEventListener("submit", function (e) { e.preventDefault(); foldAdv(); if (sel >= 0) pick(sel); else { histForce = true; run(true); } });
-  q.addEventListener("input", function () { foldAdv(); run(false); });
+  q.addEventListener("input", function () { foldAdv(); paintClear(); run(false); });
+  var qClear = $("#qClear");
+  function paintClear() { if (qClear) qClear.hidden = !q.value; }
+  if (qClear) qClear.addEventListener("click", function () {
+    q.value = ""; paintClear(); histForce = true; run(true); q.focus();
+  });
+  paintClear();
   q.addEventListener("keydown", function (e) {
     if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(items.length - 1, sel + 1); mark(sel); }
     else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(-1, sel - 1); mark(sel); }
@@ -709,24 +755,26 @@
     }
     else if (e.key === "/" && document.activeElement !== q && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); q.select(); }
   });
-  function showAdv(on) { $("#adv").hidden = !on; $("#advBtn").setAttribute("aria-expanded", on ? "true" : "false"); paintChips(); }
-  $("#advBtn").addEventListener("click", function () { showAdv($("#adv").hidden); });
-  $("#advGo").addEventListener("click", function () {
-    var was = !$("#adv").hidden;
-    foldAdv(); histForce = true; run(true);
-    if (was && $("#adv").hidden) $("#advBtn").focus();
+  var filtersAcc = $("#accFilters");
+  function advOpen() { return !!(filtersAcc && filtersAcc.open); }
+  function showAdv(on) {
+    if (filtersAcc) filtersAcc.open = !!on;
+    $("#advBtn").setAttribute("aria-expanded", on ? "true" : "false");
+    paintChips();
+  }
+  if (filtersAcc) filtersAcc.addEventListener("toggle", function () {
+    $("#advBtn").setAttribute("aria-expanded", filtersAcc.open ? "true" : "false");
+    paintChips();
   });
   $("#advReset").addEventListener("click", function () {
     TEXT.concat(SELECT).forEach(function (k) { var el = $("#a_" + k); if (el) el.value = ""; });
     $("#a_plain").checked = false; tri = { is: {}, "in": {} }; paintTri(); clearRows();
-    q.value = ""; typed = { q: "", ops: [] }; // FND-F: Reset is the whole search, box included
+    q.value = ""; paintClear(); typed = { q: "", ops: [] }; // FND-F: Reset is the whole search, box included
     closeViewQuiet(); histForce = true; run(true);
   });
   $("#advCopy").addEventListener("click", function () {
     var u = location.href;
-    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () {
-      $("#advNote").textContent = "Link copied.";
-    }, function () { rwPrompt("Copy this link", "Copy the address below.", u); });
+    copyRaw(u, function () { toast("Search link copied.", "success"); });
   });
   $("#adv").addEventListener("input", function (e) {
     if (e.target.matches("input:not([type=checkbox]):not([type=date])")) { paintAsQuery(); run(false); }
@@ -1013,7 +1061,7 @@
   var chipItems = [];
   function paintChips() {
     var box = $("#chips");
-    chipItems = $("#adv").hidden ? chipList() : [];
+    chipItems = chipList();
     box.hidden = !chipItems.length;
     box.innerHTML = chipItems.map(function (c, i) {
       return '<span class="fnd-fchip ' + c.cls + '"' + (c.typed ? ' title="typed in the search box"' : "") + '><span class="fc-t">' + esc(c.t) +
@@ -1275,9 +1323,10 @@
     });
   }
   load(new URLSearchParams(location.search));
+  paintClear();
   paintAsQuery();
   if (q.value || location.search) run(true);
-  if (!params().toString() && !openKey) showAdv(true); // fresh load: no search yet, so Advanced is open; a shared link shows results at once
+  showAdv(false); // Filters start folded in the rail
   if (!(q.value || location.search)) {
     histBooting = false;
     if (nv) { nv.setRestoring(false); if (!nv.current()) histCommit(); else histPaint(); }
@@ -1419,11 +1468,11 @@
   }
   $("#railShut").addEventListener("click", function () { railShut(true); $("#railOpen").focus(); });
   $("#railOpen").addEventListener("click", function () { railShut(false); $("#railShut").focus(); });
-  try { if (localStorage.getItem(RAIL_KEY) === "1" || PHONE.matches) railShut(true, false); } catch (e) {}
+  try { if (localStorage.getItem(RAIL_KEY) === "1") railShut(true, false); } catch (e) {}
 
   // ---------- result types in the rail (same tri-state as Advanced) ----------
   var railTypes = $("#railTypes");
-  [["rosedoc", "roseDOC"], ["page", "Pages"], ["note", "Notes"], ["chip", "Chips"], ["txt", "Text"], ["skydoc", "skyDOC"], ["code", "Code"], ["bank", "Banks"]].forEach(function (t) {
+  [["page", "Pages"], ["note", "Notes"], ["chip", "Chips"], ["txt", "Text"], ["skydoc", "skyDOC"], ["code", "Code"], ["bank", "Banks"]].forEach(function (t) {
     triChip(railTypes, "is", t[0], t[1]);
   });
   var roseOnly = $("#railRose");
@@ -1451,7 +1500,6 @@
   q.addEventListener("input", paintWelcome);
 
   // ---------- Advanced drawer close + help backdrop ----------
-  $("#advClose").addEventListener("click", function () { showAdv(false); $("#advBtn").focus(); });
   $("#helpBack").addEventListener("mousedown", function (e) { if (e.target === $("#helpBack")) { $("#help").hidden = true; $("#helpBack").hidden = true; } });
   var helpObs = new MutationObserver(function () { $("#helpBack").hidden = $("#help").hidden; });
   helpObs.observe($("#help"), { attributes: true, attributeFilter: ["hidden"] });
@@ -1524,8 +1572,8 @@
     if (mod && !e.shiftKey && (e.key === "b" || e.key === "B")) { e.preventDefault(); (bodyEl.classList.contains("is-rail-shut") ? $("#railOpen") : $("#railShut")).click(); return; }
     if (mod && !e.shiftKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); q.focus(); q.select(); return; }
     if (mod && e.key === "/") { e.preventDefault(); showShortcuts(); return; }
-    if (e.key === "Escape" && !$("#adv").hidden && ctx.hidden && $("#help").hidden && view.hidden && !modal.open && ta.hidden) {
-      // Esc folds the Advanced drawer once menus, help and the preview are closed
+    if (e.key === "Escape" && advOpen() && ctx.hidden && $("#help").hidden && view.hidden && !modal.open && ta.hidden) {
+      // Esc folds the Filters accordion once menus, help and the preview are closed
       if ($("#adv").contains(document.activeElement)) { e.preventDefault(); showAdv(false); $("#advBtn").focus(); }
     }
   });

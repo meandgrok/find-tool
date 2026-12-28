@@ -56,9 +56,9 @@ def test_status_line_is_live():
 
 
 def test_button_wording_and_case():
-    assert 'id="advGo">Find</button>' in HTML
+    assert 'class="fnd-go' not in HTML  # three-pane layout: no chunky Find button
     assert ">Put in search box</button>" in HTML
-    for word in (">Close</button>", ">Copy markdown</button>", ">Clear all</button>", "\">Find</button></h3>"):
+    for word in ('aria-label="Close preview"', 'aria-label="Copy markdown"', ">Clear all</button>", "\">Find</button></h3>"):
         assert word in JS, word
     for old in (">close</button>", ">copy markdown</button>", ">clear all</button>", ">search</button>", ">put in search box<"):
         assert old not in JS and old not in HTML, old
@@ -66,7 +66,7 @@ def test_button_wording_and_case():
 
 def test_no_hash_links_and_cache_bust():
     assert 'href="#"' not in JS
-    assert "app.js?v=20261227-lux1" in HTML and "app.css?v=20261227-lux1" in HTML
+    assert "app.js?v=20261227-lux2" in HTML and "app.css?v=20261227-lux2" in HTML
 
 
 def test_files_lf_no_bom():
