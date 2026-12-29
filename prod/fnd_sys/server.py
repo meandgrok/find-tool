@@ -168,6 +168,36 @@ def _real_key(raw: str | Path) -> str:
         return os.path.normcase(os.path.abspath(s))
 
 
+
+_REMOVED_ROM = "rom:"
+_LEGACY_ROM_FOLDERS = {"decks": "datbox"}
+
+
+def _rom_owner(raw: str | Path) -> str:
+    """ROM key when a folder is one of a ROM's own data folders (.mypi/<ROM>, .mypi/decks, app-data/<ROM>)."""
+    s = str(raw or "")
+    if s.strip().lower().startswith(_REMOVED_ROM):
+        return ""
+    p = Path(_real_key(s))
+    parent = p.parent.name.casefold()
+    base = p.name.casefold()
+    if parent == ".mypi":
+        if base in ("users", "libs", "skins", "skin-packs", "connector-icons", "cache", "tmp"):
+            return ""
+        return _LEGACY_ROM_FOLDERS.get(base, base)
+    if parent == "app-data":
+        return base
+    return ""
+
+
+def _folder_has_files(path: str | Path) -> bool:
+    try:
+        q = Path(path)
+        return q.is_dir() and any(q.iterdir())
+    except OSError:
+        return False
+
+
 def _add_folder_to_registry(folder: str, name: str = "") -> tuple[int, dict]:
     if find_engine.fs.is_clasped_path(folder):
         return 400, {"ok": False, "error": "locked diary folders cannot be added"}
@@ -195,10 +225,34 @@ def _add_folder_to_registry(folder: str, name: str = "") -> tuple[int, dict]:
         for existing in rows:
             if _real_key(str(existing.get("path") or "")) == rk:
                 return 200, {"ok": True, "added": existing, "duplicate": True}
+        rem_all = [str(x) for x in (doc.get("removed") or []) if x]
+        owner = _rom_owner(root)
+        # Adding back a removed ROM by picking an empty sibling folder (.mypi/datBOX while the
+        # cards are in .mypi/decks): connect the folder that holds the files.
+        if owner and not _folder_has_files(root):
+            removed_with_files = [
+                x for x in rem_all
+                if not x.lower().startswith(_REMOVED_ROM) and _rom_owner(x) == owner
+                and _real_key(x) != rk and _folder_has_files(x)
+            ]
+            if len(removed_with_files) == 1:
+                root = Path(removed_with_files[0])
+                rk = _real_key(root)
+                for existing in rows:
+                    if _real_key(str(existing.get("path") or "")) == rk:
+                        return 200, {"ok": True, "added": existing, "duplicate": True}
         import secrets as _secrets
         row = {"id": _secrets.token_hex(4), "name": label, "path": str(root), "icon": ""}
+        if owner:
+            row["rom"] = "datBOX" if owner == "datbox" else root.name
         rows.append(row)
-        rem = [str(x) for x in (doc.get("removed") or []) if x and _real_key(str(x)) != rk]
+        rem = [x for x in rem_all if x.lower().startswith(_REMOVED_ROM) or _real_key(x) != rk]
+        if owner:
+            rem = [
+                x for x in rem
+                if not (x.lower().startswith(_REMOVED_ROM) and x[4:].strip().casefold() == owner)
+                and (x.lower().startswith(_REMOVED_ROM) or _rom_owner(x) != owner)
+            ]
         if rem:
             doc["removed"] = rem
         else:
