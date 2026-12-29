@@ -12,6 +12,12 @@ Early-stage production — runs. One local search across your notes, pages, and 
 
 A Pocket ROM by CC (SKU `cc.fnd`), shared as part of [me & grok](https://github.com/meandgrok).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/filefind-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/filefind-light.png">
+  <img alt="fileFIND showing four search results for “morning” across tea notes, letters, and a postcard." src="docs/screenshots/filefind-light.png" width="100%">
+</picture>
+
 ## What it is
 
 FIND is a small local search app. It builds an index of the folders you point it at and searches all of them at once from one search box. It is read-only: FIND never writes, renames, or deletes anything in the folders it searches.
