@@ -43,11 +43,13 @@ VENDOR = HERE / "vendor"  # bundled copies for a standalone checkout
 
 
 def _find_lib(start: Path) -> Path:
-    """Search engine library, in order: FIND_LIB, the nearest parent .mypi/libs/find
-    (inside a Surface), then the bundled vendor/find copy (standalone clone)."""
+    """Search engine library, in order: FIND_LIB (only when find_engine.py exists there),
+    the nearest parent .mypi/libs/find (inside a Surface), then the bundled vendor/find copy."""
     env = os.environ.get("FIND_LIB", "").strip()
     if env:
-        return Path(env)
+        cand = Path(os.path.expandvars(os.path.expanduser(env)))
+        if (cand / "find_engine.py").is_file():
+            return cand
     for p in [start, *start.resolve().parents]:
         cand = p / ".mypi" / "libs" / "find"
         if (cand / "find_engine.py").is_file():
@@ -60,6 +62,9 @@ sys.path.insert(0, str(LIB))
 import find_engine  # noqa: E402
 import query as fq  # noqa: E402
 
+for _vp in (VENDOR / "cabs" / "vendor",):
+    if _vp.is_dir() and str(_vp) not in sys.path:
+        sys.path.append(str(_vp))
 sys.path.insert(0, str(HERE))
 import lan_gate  # noqa: E402  (FIND's own copy; cookie fnd_lan)
 
@@ -117,13 +122,111 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 STATE_FILE = Path(os.environ.get("FIND_STATE_FILE") or (HERE / "data" / "sources_state.json"))
 _ENGINE: find_engine.Engine | None = None
 _ELOCK = threading.Lock()
+_REG_SIG: tuple[str, int, int] | None = None
+
+
+def _registry_path() -> Path | None:
+    """Shared .mypi/connectors.yaml path when FIND_SOURCES is not explicitly overridden."""
+    if os.environ.get("FIND_SOURCES", "").strip():
+        return None
+    env_file = os.environ.get("ROSEWOOD_FOLDERS_FILE", "").strip()
+    if env_file:
+        return Path(os.path.expandvars(os.path.expanduser(env_file))).resolve()
+    env_root = os.environ.get("MYPI_ROOT", "").strip()
+    if env_root:
+        return (Path(os.path.expandvars(os.path.expanduser(env_root))).resolve() / "connectors.yaml")
+    for p in (HERE, *HERE.resolve().parents):
+        cfg = p / "mypi.yaml"
+        if cfg.is_file():
+            for line in cfg.read_text(encoding="utf-8", errors="replace").splitlines():
+                s = line.split("#", 1)[0].strip()
+                if s.startswith("connectors:"):
+                    raw = s.split(":", 1)[1].strip().strip("'\"")
+                    if raw:
+                        cp = Path(os.path.expandvars(os.path.expanduser(raw)))
+                        return (cp if cp.is_absolute() else (cfg.parent / cp)).resolve()
+    return None
+
+
+def _file_sig(p: Path | None) -> tuple[str, int, int] | None:
+    if p is None or not p.is_file():
+        return None
+    try:
+        st = p.stat()
+        return (str(p), st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def _real_key(raw: str | Path) -> str:
+    s = os.path.expandvars(os.path.expanduser(str(raw or "").strip()))
+    if not s:
+        return ""
+    try:
+        return os.path.normcase(os.path.realpath(s))
+    except OSError:
+        return os.path.normcase(os.path.abspath(s))
+
+
+def _add_folder_to_registry(folder: str, name: str = "") -> tuple[int, dict]:
+    if find_engine.fs.is_clasped_path(folder):
+        return 400, {"ok": False, "error": "locked diary folders cannot be added"}
+    try:
+        root = Path(os.path.expandvars(os.path.expanduser(folder or ""))).resolve()
+    except OSError:
+        return 400, {"ok": False, "error": "that folder is not on this machine"}
+    if not root.is_dir():
+        return 400, {"ok": False, "error": "that folder is not on this machine"}
+    if find_engine.fs.is_clasped_path(root):
+        return 400, {"ok": False, "error": "locked diary folders cannot be added"}
+    reg = _registry_path()
+    if reg is None:
+        return 400, {"ok": False, "error": "no shared folder registry configured"}
+    label = " ".join((name or root.name or "Folder").split())[:48]
+    rk = _real_key(root)
+    with _ELOCK:
+        reg.parent.mkdir(parents=True, exist_ok=True)
+        doc = find_engine.fs.load_yaml(reg.read_text(encoding="utf-8-sig")) if reg.is_file() else {}
+        if not isinstance(doc, dict):
+            doc = {}
+        doc.setdefault("schema", "cc.tfc.connectors.v1")
+        doc.setdefault("sku", "cc.tfc")
+        rows = [r for r in (doc.get("connectors") or []) if isinstance(r, dict) and r.get("id") and r.get("path")]
+        for existing in rows:
+            if _real_key(str(existing.get("path") or "")) == rk:
+                return 200, {"ok": True, "added": existing, "duplicate": True}
+        import secrets as _secrets
+        row = {"id": _secrets.token_hex(4), "name": label, "path": str(root), "icon": ""}
+        rows.append(row)
+        rem = [str(x) for x in (doc.get("removed") or []) if x and _real_key(str(x)) != rk]
+        if rem:
+            doc["removed"] = rem
+        else:
+            doc.pop("removed", None)
+        doc["connectors"] = rows
+        import yaml as _yaml
+        text = _yaml.safe_dump(doc, allow_unicode=True, sort_keys=False, default_flow_style=False, width=4096)
+        tmp = reg.with_name(reg.name + ".tmp")
+        tmp.write_text(text, encoding="utf-8", newline="\n")
+        tmp.replace(reg)
+        global _ENGINE, _REG_SIG
+        _ENGINE = None
+        _REG_SIG = None
+    return 200, {"ok": True, "added": row}
 
 
 def engine() -> find_engine.Engine:
-    global _ENGINE
+    global _ENGINE, _REG_SIG
     with _ELOCK:
-        if _ENGINE is None:
-            _ENGINE = find_engine.Engine.from_yaml()
+        reg = _registry_path()
+        sig = _file_sig(reg)
+        if _ENGINE is None or (reg is not None and sig != _REG_SIG):
+            if reg is not None and reg.is_file():
+                _ENGINE = find_engine.Engine.from_connectors(reg)
+                _REG_SIG = sig
+            else:
+                _ENGINE = find_engine.Engine.from_yaml()
+                _REG_SIG = None
             _ENGINE.load_state(STATE_FILE)  # her on/off toggles; sources.yaml keeps the defaults
             _ENGINE.background = True  # answer from the last index while a fresh one builds
         return _ENGINE
@@ -169,10 +272,15 @@ def asset_path(e: find_engine.Engine, key: str, rel: str) -> tuple[int, Path | s
         return 404, "no such page"
     if not rel or "\0" in rel or _ABS_RE.match(rel):
         return 400, "relative image paths only"
+    raw_target = Path(doc).parent / rel
+    if find_engine.fs.is_clasped_path(raw_target):
+        return 403, "locked"
     try:
-        target = (Path(doc).parent / rel).resolve()
+        target = raw_target.resolve()
     except (OSError, RuntimeError, ValueError):
         return 400, "bad path"
+    if find_engine.fs.is_clasped_path(target):
+        return 403, "locked"
     if target.suffix.lower() not in IMG_TYPES:
         return 403, "images only"
     root = None
@@ -307,6 +415,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"ok": False, "error": "no such source"})
                 return
             self._json(200, _sources_out(engine(), locked=False))
+            return
+        if upath == "/api/sources/add" and self.headers.get("X-FIND") == "1":
+            try:
+                body = json.loads(raw.decode("utf-8") or "{}")
+                if not isinstance(body, dict):
+                    raise ValueError("object required")
+            except ValueError as e:
+                self._json(400, {"ok": False, "error": str(e)})
+                return
+            code, res = _add_folder_to_registry(str(body.get("path") or ""), str(body.get("name") or ""))
+            if code == 200:
+                res.update(_sources_out(engine(), locked=False))
+            self._json(code, res)
             return
         self._json(405, {"ok": False, "error": "FIND is read-only"})
 

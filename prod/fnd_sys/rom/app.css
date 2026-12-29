@@ -901,9 +901,11 @@ body .fnd-pv-rose:hover { background: color-mix(in srgb, var(--lux-rose) 16%, tr
 .fnd-pv-dv { font-size: 12.5px; }
 .fnd-view > .fnd-err { padding: 24px 40px; }
 
-/* narrow windows and phones: the preview covers the list, the rail stacks above */
+.fnd-stage { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; position: relative; overflow: hidden; }
+
+/* narrow windows and phones: the preview covers only the results stage, never the sidebar */
 @media (max-width: 900px) {
-  .fnd-view { position: absolute; inset: 0; width: auto; max-width: none; flex-basis: auto; z-index: 5; }
+  .fnd-view { position: absolute; inset: 0; width: auto; max-width: none; flex-basis: auto; z-index: 5; border-left: 0; }
   .rw-canvas.fnd-results-pane { position: relative; }
   .rw-body { position: relative; }
 }
@@ -936,3 +938,12 @@ summary:focus-visible { outline: 2px solid var(--lux-focus); outline-offset: 2px
 
 /* Empty state after clearing: the welcome stands alone, with no history chevrons or results header above it. */
 body.fnd-is-welcome .fnd-list-head .navhist { display: none; }
+
+/* Add a folder inline control in Sources rail */
+.fnd-add-wrap { padding: 6px 4px 2px; }
+.fnd-add-btn { width: 100%; text-align: left; padding: 6px 8px; border: 1px dashed var(--lux-soft); border-radius: 8px; background: transparent; color: var(--lux-mute); font: 500 12.5px/1.2 var(--lux-font); cursor: pointer; }
+.fnd-add-btn:hover, .fnd-add-btn[aria-expanded="true"] { color: var(--lux-ink); background: var(--lux-hover); border-color: color-mix(in srgb, var(--lux-brass) 45%, transparent); }
+.fnd-add-form { display: flex; flex-direction: column; gap: 6px; padding: 8px 4px 2px; }
+.fnd-add-form input { width: 100%; height: 30px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--lux-field-edge); background: var(--lux-field); color: var(--lux-field-ink); font-size: 12.5px; }
+.fnd-add-acts { display: flex; gap: 6px; }
+.fnd-add-acts button { height: 28px; padding: 0 10px; font-size: 12px; }

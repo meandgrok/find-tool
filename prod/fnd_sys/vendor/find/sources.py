@@ -115,8 +115,49 @@ def codeword_locked(folder: Path, root: Path, meta_codeword, parse_fm, memo: dic
     return got
 
 
+
+_OLD_DIARY_PHOTO = re.compile(r"ph-[0-9a-f]{8}(?:-[0-9]+)?\.(?:png|jpe?g|webp|gif|svg)", re.IGNORECASE)
+
+
+def _clasped_parts(parts) -> bool:
+    norm = [str(p).casefold().rstrip(". ") for p in parts]
+    for i in range(1, len(norm)):
+        if norm[i] == "clasped" and norm[i - 1].endswith(".rosedoc"):
+            return True
+    for i in range(len(norm) - 3):
+        if (
+            norm[i] == "_trash"
+            and re.fullmatch(r"[0-9]{8}-[0-9]{6}", norm[i + 1])
+            and norm[i + 2].endswith(".rosedoc")
+            and _OLD_DIARY_PHOTO.fullmatch(norm[i + 3])
+        ):
+            return True
+    return False
+
+
+def is_clasped_path(path: Path | str | None) -> bool:
+    """True if path is inside (or resolves to) a roseDIARY clasped/ folder or old trashed diary photo."""
+    if path is None:
+        return False
+    raw = str(path).strip()
+    if not raw:
+        return False
+    try:
+        for val in (os.path.expanduser(raw), os.path.expandvars(os.path.expanduser(raw))):
+            p = Path(val).absolute()
+            if _clasped_parts(p.parts) or _clasped_parts(Path(os.path.normpath(str(p))).parts):
+                return True
+            if _clasped_parts(p.resolve().parts):
+                return True
+    except (OSError, ValueError, RuntimeError):
+        return True
+    return False
+
+
 def walk(root: Path):
-    """Yield ('pkg', folder) / ('file', path, mtime_ns, size), skipping the usual noise."""
+    """Yield ('pkg', folder) / ('file', path, mtime_ns, size), skipping noise and clasped diary content."""
+    if is_clasped_path(root):
+        return
     try:
         with os.scandir(root) as it:
             entries = sorted(it, key=lambda e: e.name.lower())
@@ -125,6 +166,9 @@ def walk(root: Path):
     dirs = []
     for e in entries:
         name = e.name
+        p = Path(e.path)
+        if is_clasped_path(p):
+            continue
         try:
             is_dir = e.is_dir(follow_symlinks=False)
         except OSError:
@@ -132,7 +176,6 @@ def walk(root: Path):
         if is_dir:
             if name[:1] in ".~" or name in SKIP_DIRS:
                 continue
-            p = Path(e.path)
             if is_package(p):
                 yield ("pkg", p)
             else:
@@ -145,6 +188,6 @@ def walk(root: Path):
             except OSError:
                 continue
             if st.st_size <= MAX_BYTES:
-                yield ("file", Path(e.path), st.st_mtime_ns, st.st_size)
+                yield ("file", p, st.st_mtime_ns, st.st_size)
     for d in dirs:
         yield from walk(d)

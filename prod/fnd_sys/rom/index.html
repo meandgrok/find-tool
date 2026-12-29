@@ -37,6 +37,17 @@
       <details class="fnd-acc" id="accSources" open>
         <summary class="fnd-acc-sum"><svg class="rw-ic fnd-acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg><span>Sources</span></summary>
         <div class="fnd-checks fnd-src-list" id="a_in"></div>
+        <div class="fnd-add-wrap" id="addFolderWrap">
+          <button type="button" class="fnd-add-btn" id="addFolderBtn" aria-expanded="false">+ Add a folder</button>
+          <form class="fnd-add-form" id="addFolderForm" hidden>
+            <input type="text" id="addFolderPath" placeholder="Folder path&hellip;" aria-label="Folder path" spellcheck="false" required>
+            <input type="text" id="addFolderName" placeholder="Name (optional)" aria-label="Folder name" spellcheck="true">
+            <div class="fnd-add-acts">
+              <button type="submit" class="rw-btn-primary fnd-small">Add</button>
+              <button type="button" class="fnd-ghost fnd-small" id="addFolderCancel">Cancel</button>
+            </div>
+          </form>
+        </div>
       </details>
       <details class="fnd-acc" id="accTypes" open>
         <summary class="fnd-acc-sum"><svg class="rw-ic fnd-acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg><span>File types</span></summary>
@@ -96,6 +107,7 @@
     </div>
   </aside>
 
+  <div class="fnd-stage" id="stage">
   <section class="rw-canvas fnd-results-pane" id="canvas">
     <div class="fnd-list-head">
       <span class="navhist" role="group" aria-label="History"><button type="button" class="fnd-ghost fnd-icon" id="navback" aria-label="Back" data-tip="Back" data-key="Alt+&larr;" disabled><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="fnd-ghost fnd-icon" id="navfwd" aria-label="Forward" data-tip="Forward" data-key="Alt+&rarr;" disabled><svg class="rw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></span>
@@ -117,6 +129,7 @@
   </section>
 
   <aside class="fnd-view" id="view" aria-label="Preview" hidden></aside>
+  </div>
 </div>
 
 <div class="fnd-help-back" id="helpBack" hidden><section class="fnd-help" id="help" hidden role="dialog" aria-modal="true" aria-label="Search help">

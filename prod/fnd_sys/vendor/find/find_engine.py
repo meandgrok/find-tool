@@ -186,9 +186,47 @@ class Engine:
         for s in obj.get("sources") or []:
             if not isinstance(s, dict) or not s.get("id") or not s.get("root"):
                 continue
-            srcs.append(Source(str(s["id"]), str(s.get("kind") or "folder"), _root(s["root"]),
+            rt = _root(s["root"])
+            if fs.is_clasped_path(rt):
+                continue
+            srcs.append(Source(str(s["id"]), str(s.get("kind") or "folder"), rt,
                                str(s.get("title") or ""), _on(s), str(s.get("note") or "")))
         return cls(srcs, [_root(p) for p in (obj.get("never") or [])])
+
+    @classmethod
+    def from_connectors(cls, path: str | Path) -> "Engine":
+        """Build an Engine from the shared .mypi/connectors.yaml folder registry."""
+        p = Path(path)
+        doc = fs.load_yaml(p.read_text(encoding="utf-8-sig")) if p.is_file() else {}
+        if not isinstance(doc, dict):
+            doc = {}
+        srcs: list[Source] = []
+        seen_real: set[str] = set()
+        seen_ids: set[str] = set()
+        for row in (doc.get("connectors") or []):
+            if not isinstance(row, dict):
+                continue
+            raw_path = str(row.get("path") or "").strip()
+            if not raw_path or fs.is_clasped_path(raw_path):
+                continue
+            root = Path(os.path.expandvars(os.path.expanduser(raw_path)))
+            try:
+                rk = os.path.normcase(os.path.realpath(str(root)))
+            except OSError:
+                rk = os.path.normcase(os.path.abspath(str(root)))
+            if rk in seen_real:
+                continue
+            seen_real.add(rk)
+            title = str(row.get("name") or root.name or row.get("id") or "folder").strip()
+            sid = re.sub(r"[^a-zA-Z0-9_-]+", "-", str(row.get("id") or title)).strip("-").lower() or "folder"
+            base_sid = sid
+            n = 2
+            while sid in seen_ids:
+                sid = f"{base_sid}-{n}"
+                n += 1
+            seen_ids.add(sid)
+            srcs.append(Source(sid, "folder", str(root), title, True, ""))
+        return cls(srcs, [])
 
     # ---------------------------------------------------------------- the user's on/off toggles
     def load_state(self, path: str | Path) -> None:
@@ -844,7 +882,7 @@ class Engine:
     def view(self, key: str) -> dict | None:
         snap = self.snapshot()
         path = snap["views"].get(key)
-        if not path:
+        if not path or fs.is_clasped_path(path):
             return None
         rows = [(r, x) for r, x in snap["rows"] if x.get("view") == "/view?k=" + key]
         if not rows:

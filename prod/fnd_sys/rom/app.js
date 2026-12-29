@@ -133,6 +133,8 @@
       lk.textContent = "Sources are set on the desk copy of FIND. You can still search or filter by any of them.";
       box.appendChild(lk);
     }
+    var addWrap = $("#addFolderWrap");
+    if (addWrap) addWrap.hidden = !!sourcesLocked;
     paintTri();
     var busy = list.some(function (s) { return s.state === "indexing"; });
     if (srcBusy && !busy && q.value.trim()) run(true); // a source just finished indexing: show its hits
@@ -141,6 +143,36 @@
     if (busy) srcTimer = setTimeout(loadSources, 1200);
   }
   function loadSources() { api("api/sources").then(paintSources, function () {}); }
+  (function wireAddFolder() {
+    var btn = $("#addFolderBtn"), form = $("#addFolderForm"), cancel = $("#addFolderCancel");
+    var pIn = $("#addFolderPath"), nIn = $("#addFolderName");
+    if (!btn || !form) return;
+    function setOpen(open) {
+      form.hidden = !open;
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open && pIn) pIn.focus();
+    }
+    btn.addEventListener("click", function () { setOpen(form.hidden); });
+    if (cancel) cancel.addEventListener("click", function () { setOpen(false); });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var fp = (pIn && pIn.value || "").trim(), fn = (nIn && nIn.value || "").trim();
+      if (!fp) return;
+      fetch("api/sources/add", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", "X-FIND": "1" },
+        body: JSON.stringify({ path: fp, name: fn })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) { toast(j.error || "Could not add that folder.", "error"); return; }
+        if (pIn) pIn.value = "";
+        if (nIn) nIn.value = "";
+        setOpen(false);
+        if (j.sources) { paintSources(j); srcBusy = true; }
+        toast(j.duplicate ? "That folder is already in your sources." : "Folder added to Rosewood.", "info");
+        if (q.value.trim()) run(true);
+      }, function () { toast("Could not reach fileFIND.", "error"); });
+    });
+  })();
   function toggleSource(id, on, sw) {
     sw.disabled = true;
     fetch("api/sources/toggle", { method: "POST", credentials: "same-origin", cache: "no-store",
@@ -448,7 +480,7 @@
       ].filter(Boolean).join(" · ");
       return '<li class="fnd-item' + (it.kind === "rosedoc" ? " is-rosedoc" : "") + '" data-i="' + i + '" tabindex="0">' +
         '<div class="fnd-title">' + (it.kind === "rosedoc" ? ROSE_IC : "") + '<span class="fnd-title-text">' + hl(it.title, it.title_marks) + "</span></div>" +
-        '<div class="fnd-addr">' + esc(it.address) + (it.where ? " · " + esc(it.where) : "") + "</div>" +
+        '<div class="fnd-addr">' + esc((it.host_title || it.src_title) ? ("from " + (it.host_title || it.src_title)) : it.address) + (it.where ? " · " + esc(it.where) : "") + "</div>" +
         (it.snippet ? '<div class="fnd-snip">' + hl(it.snippet, it.marks) + "</div>" : "") +
         (subs ? '<ul class="fnd-subs">' + subs + "</ul>" : "") +
         '<div class="fnd-meta">' + meta + " " + tags + "</div></li>";
