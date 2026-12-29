@@ -125,6 +125,42 @@ _ELOCK = threading.Lock()
 _REG_SIG: tuple[str, int, int] | None = None
 
 
+def _legacy_host() -> bool:
+    # True on a released host that predates the shared folder registry.
+    if os.environ.get("FIND_SOURCES", "").strip() or os.environ.get("ROSEWOOD_FOLDERS_FILE", "").strip():
+        return False
+    env_root = os.environ.get("MYPI_ROOT", "").strip()
+    if not env_root:
+        return False
+    cfg = Path(os.path.expandvars(os.path.expanduser(env_root))).resolve() / "mypi.yaml"
+    if not cfg.is_file():
+        return False
+    try:
+        for line in cfg.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+            s = line.split("#", 1)[0].strip()
+            if s.startswith("connectors:") and s.split(":", 1)[1].strip().strip(chr(39) + chr(34)):
+                return False
+    except OSError:
+        return False
+    return True
+
+
+def _legacy_added_file() -> Path:
+    return STATE_FILE.with_name("added_sources.json")
+
+
+def _read_legacy_added() -> list[dict]:
+    p = _legacy_added_file()
+    if not p.is_file():
+        return []
+    try:
+        data = json.loads(p.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return []
+    rows = data.get("connectors") if isinstance(data, dict) else None
+    return [r for r in rows if isinstance(r, dict) and r.get("id") and r.get("path")] if isinstance(rows, list) else []
+
+
 def _registry_path() -> Path | None:
     """Shared .mypi/connectors.yaml path when FIND_SOURCES is not explicitly overridden."""
     if os.environ.get("FIND_SOURCES", "").strip():
@@ -132,6 +168,8 @@ def _registry_path() -> Path | None:
     env_file = os.environ.get("ROSEWOOD_FOLDERS_FILE", "").strip()
     if env_file:
         return Path(os.path.expandvars(os.path.expanduser(env_file))).resolve()
+    if _legacy_host():
+        return None
     env_root = os.environ.get("MYPI_ROOT", "").strip()
     if env_root:
         return (Path(os.path.expandvars(os.path.expanduser(env_root))).resolve() / "connectors.yaml")
@@ -210,6 +248,9 @@ def _add_folder_to_registry(folder: str, name: str = "") -> tuple[int, dict]:
     if find_engine.fs.is_clasped_path(root):
         return 400, {"ok": False, "error": "locked diary folders cannot be added"}
     reg = _registry_path()
+    legacy = _legacy_host()
+    if legacy:
+        return _add_legacy_folder(root, name)
     if reg is None:
         return 400, {"ok": False, "error": "no shared folder registry configured"}
     label = " ".join((name or root.name or "Folder").split())[:48]
@@ -269,6 +310,41 @@ def _add_folder_to_registry(folder: str, name: str = "") -> tuple[int, dict]:
     return 200, {"ok": True, "added": row}
 
 
+def _add_legacy_folder(root: Path, name: str = "") -> tuple[int, dict]:
+    # Older host: keep added folders beside FIND's own state and leave its original sources alone.
+    global _ENGINE, _REG_SIG
+    current = engine()
+    rk = _real_key(root)
+    with _ELOCK:
+        p = _legacy_added_file()
+        if p.exists():
+            try:
+                data = json.loads(p.read_text(encoding="utf-8-sig"))
+                if not isinstance(data, dict) or not isinstance(data.get("connectors"), list):
+                    raise ValueError("not a folder list")
+            except (OSError, ValueError):
+                return 500, {"ok": False, "error": "could not read the folders added earlier; nothing was changed"}
+        else:
+            data = {"connectors": []}
+        for s in current.sources:
+            if _real_key(str(s.root)) == rk:
+                return 200, {"ok": True, "added": {"id": s.id, "name": s.title, "path": str(s.root)}, "duplicate": True}
+        import secrets as _secrets
+        ids = {s.id for s in current.sources} | {str(r.get("id")) for r in data["connectors"] if isinstance(r, dict)}
+        sid = _secrets.token_hex(4)
+        while sid in ids:
+            sid = _secrets.token_hex(4)
+        row = {"id": sid, "name": " ".join((name or root.name or "Folder").split())[:48], "path": str(root), "icon": ""}
+        data["connectors"].append(row)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
+        tmp.replace(p)
+        _ENGINE = None
+        _REG_SIG = None
+    return 200, {"ok": True, "added": row}
+
+
 def engine() -> find_engine.Engine:
     global _ENGINE, _REG_SIG
     with _ELOCK:
@@ -281,6 +357,15 @@ def engine() -> find_engine.Engine:
             else:
                 _ENGINE = find_engine.Engine.from_yaml()
                 _REG_SIG = None
+                if _legacy_host():
+                    for row in _read_legacy_added():
+                        raw = str(row["path"])
+                        if find_engine.fs.is_clasped_path(raw):
+                            continue
+                        if any(s.id == str(row["id"]) or _real_key(str(s.root)) == _real_key(raw) for s in _ENGINE.sources):
+                            continue
+                        _ENGINE.sources.append(find_engine.Source(
+                            str(row["id"]), "folder", raw, str(row.get("name") or Path(raw).name), True, ""))
             _ENGINE.load_state(STATE_FILE)  # her on/off toggles; sources.yaml keeps the defaults
             _ENGINE.background = True  # answer from the last index while a fresh one builds
         return _ENGINE
