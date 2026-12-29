@@ -6,6 +6,8 @@
 
 # FIND
 
+Version 0.1.3 · [Changes](CHANGELOG.md)
+
 [![Surface System · ROM DECK](https://img.shields.io/badge/Surface%20System-ROM%20DECK-6d28d9?style=flat-square&labelColor=b45309)](https://github.com/meandgrok/rom-deck-surface)
 
 Early-stage production — runs. One local search across your notes, pages, and card collections. Exported in its current working condition.
@@ -22,6 +24,7 @@ A Pocket ROM by CC (SKU `cc.fnd`), shared as part of [me & grok](https://github.
 
 FIND is a small local search app. It builds an index of the folders you point it at and searches all of them at once from one search box. It is read-only: FIND never writes, renames, or deletes anything in the folders it searches.
 
+- **Shared folders.** Inside an updated Rosewood OS, FIND searches the same folders as fileCAB, using the shared folder list. You can add a folder from FIND's source panel. Results show which folder or app they come from. Locked diary content and diary nights in the trash are not searched or shown.
 - **Sources.** Each folder FIND searches is a *source*. A source panel lists every source with its state (on, off, missing, or indexing), and you can switch a source on or off from there. Your on/off choices are remembered in FIND's own local state file, never in the source list itself.
 - **What it reads.** Markdown, `.sky`, and plain-text pages, `.chip` cards, and `.rosedoc` / `.skydoc` packages (a folder holding a page plus its notes and tags). A package counts as one page, with its notes riding under it. A DEVOPS root (a folder of `~hosts` pages, rosedocs, and codebay banks) can be searched as its own kind of source.
 - **Advanced search.** An Advanced panel offers an AO3-style search: match and sort options, include or exclude sources, kinds, tags, and fields, and date or number ranges when a field holds dates or numbers. Its suggestions come from what the index actually uses. Operators can also be typed straight into the box, such as `#tag`, `-word`, `author:name`, `in:source`, `is:chip`, or `-is:note`.
@@ -55,6 +58,8 @@ The server listens on this computer only.
 - `FIND_LIB` points at a specific copy of the search engine library.
 
 ## What it searches
+
+Inside an updated Rosewood OS, FIND uses the shared folder list described above. On an earlier version of Rosewood, FIND keeps using the sources described here.
 
 A standalone copy starts out searching the example pages in `samples/`. To search your own folders, edit `prod/fnd_sys/vendor/find/sources.yaml`: each entry has an `id`, a `title`, a `kind` (`folder` or `devops`), and a `root`. A relative `root` is read from that file's folder. Or keep your own list elsewhere and set `FIND_SOURCES` to it.
 
