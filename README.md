@@ -1,4 +1,8 @@
-![FIND](header.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banner/filefind-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banner/filefind-banner-light.png">
+  <img alt="fileFIND: One calm search across all your folders and cabinets." src="docs/banner/filefind-banner-light.png" width="100%">
+</picture>
 
 # FIND
 
